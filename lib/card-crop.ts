@@ -69,8 +69,11 @@ export async function cropToCard(oriented: Buffer): Promise<Buffer> {
     // Fail fast: this runs while someone waits for "Add Card" to finish.
     const client = new Anthropic({ apiKey, timeout: 8_000, maxRetries: 0 });
     const response = await client.messages.create({
-      model: "claude-haiku-4-5-20251001",
-      max_tokens: 100,
+      model: "claude-haiku-5-5",
+      // Thinking (on by default in Haiku 5.5) counts toward max_tokens; leave
+      // room for it plus the short box answer, at low effort for speed.
+      max_tokens: 800,
+      output_config: { effort: "low" },
       messages: [
         {
           role: "user",

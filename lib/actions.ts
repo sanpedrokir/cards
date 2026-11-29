@@ -219,8 +219,12 @@ export async function analyzeCardPhoto(
     // retries with backoff.
     const client = new Anthropic({ apiKey, timeout: 20_000, maxRetries: 1 });
     const response = await client.messages.create({
-      model: "claude-haiku-4-5-20251001",
-      max_tokens: 300,
+      model: "claude-haiku-5-5",
+      // Haiku 5.5 thinks by default and thinking counts toward max_tokens, so
+      // leave headroom above the ~150-token JSON answer. Low effort keeps the
+      // scan fast; it can skip thinking entirely on easy photos.
+      max_tokens: 1500,
+      output_config: { effort: "low" },
       messages: [
         {
           role: "user",
