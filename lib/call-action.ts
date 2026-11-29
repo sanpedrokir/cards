@@ -8,11 +8,27 @@
 // with a forced refresh if the call still fails. Next.js control-flow errors
 // (redirect / notFound) are always rethrown so navigation keeps working.
 
+import * as Sentry from "@sentry/nextjs";
+import { unstable_isUnrecognizedActionError } from "next/navigation";
+
 type GetToken = (opts?: { skipCache?: boolean }) => Promise<string | null>;
 
 export function isNextControlFlowError(err: unknown): boolean {
   const digest = (err as { digest?: unknown } | null)?.digest;
   return typeof digest === "string" && digest.startsWith("NEXT_");
+}
+
+// The page was loaded from an older deployment: server action IDs change on
+// every build, so this page's actions no longer exist on the server. Retrying
+// can't help -- only a reload (which fetches the new build) can.
+export function isStaleDeploymentError(err: unknown): boolean {
+  return unstable_isUnrecognizedActionError(err);
+}
+
+// Records an unexpected action failure (with what it was doing) so the real
+// cause shows up in Sentry instead of only a generic message on the phone.
+export function reportActionError(err: unknown, action: string): void {
+  Sentry.captureException(err, { tags: { action } });
 }
 
 export async function withFreshSession<T>(
@@ -33,7 +49,7 @@ export async function withFreshSession<T>(
     await getToken().catch(() => null);
     return await call();
   } catch (err) {
-    if (isNextControlFlowError(err)) throw err;
+    if (isNextControlFlowError(err) || isStaleDeploymentError(err)) throw err;
     await getToken({ skipCache: true }).catch(() => null);
     return await call();
   }

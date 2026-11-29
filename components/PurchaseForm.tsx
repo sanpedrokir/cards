@@ -10,7 +10,13 @@ import {
   type EbayPriceEstimate,
 } from "@/lib/actions";
 import { initialFormState, type FormState } from "@/lib/form-state";
-import { isNextControlFlowError, MAX_UPLOAD_BYTES, withFreshSession } from "@/lib/call-action";
+import {
+  isNextControlFlowError,
+  isStaleDeploymentError,
+  MAX_UPLOAD_BYTES,
+  reportActionError,
+  withFreshSession,
+} from "@/lib/call-action";
 import { formatMoney, formatDate, todayIso } from "@/lib/format";
 import { MAX_PICKED_BYTES, shrinkPhoto } from "@/lib/shrink-image";
 import SubmitButton from "./SubmitButton";
@@ -34,6 +40,13 @@ export default function PurchaseForm({
         });
       } catch (err) {
         if (isNextControlFlowError(err)) throw err;
+        if (isStaleDeploymentError(err)) {
+          // Reloading would wipe what they typed, so let them choose when.
+          return {
+            error: "Vaulted was just updated. Please reload the page, then add the card again.",
+          };
+        }
+        reportActionError(err, "purchaseCard");
         return {
           error: "Couldn't save the card -- check your connection and tap Add Card again.",
         };
@@ -152,7 +165,15 @@ export default function PurchaseForm({
       let result;
       try {
         result = await withFreshSession(getToken, () => analyzeCardPhoto(formData));
-      } catch {
+      } catch (err) {
+        if (isStaleDeploymentError(err)) {
+          // Only the picked photo is lost on reload; nothing typed yet that
+          // a rescan wouldn't refill.
+          setScanError("Vaulted was just updated -- reloading. Please pick the photo again.");
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
+        reportActionError(err, "analyzeCardPhoto");
         setScanError(
           "Couldn't scan the photo -- check your connection and try again, or enter the details manually."
         );
