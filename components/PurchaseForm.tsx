@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useActionState, useRef, useState, useTransition } from "react";
+import { useAuth } from "@clerk/nextjs";
 import {
   purchaseCard,
   analyzeCardPhoto,
   checkEbayPriceForQuery,
   type EbayPriceEstimate,
 } from "@/lib/actions";
-import { initialFormState } from "@/lib/form-state";
+import { initialFormState, type FormState } from "@/lib/form-state";
+import { isNextControlFlowError, MAX_UPLOAD_BYTES, withFreshSession } from "@/lib/call-action";
 import { formatMoney, formatDate, todayIso } from "@/lib/format";
 import { MAX_PICKED_BYTES, shrinkPhoto } from "@/lib/shrink-image";
 import SubmitButton from "./SubmitButton";
@@ -19,7 +21,26 @@ export default function PurchaseForm({
 }: {
   collectionId: string;
 }) {
-  const [state, formAction] = useActionState(purchaseCard, initialFormState);
+  const { getToken } = useAuth();
+  const [state, formAction] = useActionState(
+    async (prev: FormState, formData: FormData): Promise<FormState> => {
+      const image = formData.get("image");
+      if (image instanceof File && image.size > MAX_UPLOAD_BYTES) {
+        return { error: "That photo is too large to upload. Please pick a smaller one." };
+      }
+      try {
+        return await withFreshSession(getToken, () => purchaseCard(prev, formData), {
+          retry: false,
+        });
+      } catch (err) {
+        if (isNextControlFlowError(err)) throw err;
+        return {
+          error: "Couldn't save the card -- check your connection and tap Add Card again.",
+        };
+      }
+    },
+    initialFormState
+  );
   const [isScanning, startScan] = useTransition();
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanNotice, setScanNotice] = useState<string | null>(null);
@@ -95,6 +116,21 @@ export default function PurchaseForm({
       }
     }
 
+    if (file && file.size > MAX_UPLOAD_BYTES) {
+      // Shrinking didn't help (e.g. a HEIC the browser can't decode); this
+      // would be rejected by the host before reaching our code.
+      if (input) input.value = "";
+      setFileName(null);
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+      setScanError(
+        "That photo is too large to upload. Please take it again or pick a JPEG photo (on iPhone, set Camera Format to \"Most Compatible\")."
+      );
+      return;
+    }
+
     setFileName(file?.name ?? null);
     setPreviewUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
@@ -113,7 +149,15 @@ export default function PurchaseForm({
     startScan(async () => {
       const formData = new FormData();
       formData.set("image", file);
-      const result = await analyzeCardPhoto(formData);
+      let result;
+      try {
+        result = await withFreshSession(getToken, () => analyzeCardPhoto(formData));
+      } catch {
+        setScanError(
+          "Couldn't scan the photo -- check your connection and try again, or enter the details manually."
+        );
+        return;
+      }
 
       if (result.error) {
         setScanError(result.error);
