@@ -4,6 +4,8 @@ const isPublicRoute = createRouteMatcher([
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/api/stripe/webhook",
+  // Checks auth itself so it can answer a clear 401 (see the route).
+  "/api/scan",
   "/privacy",
   "/support",
   "/.well-known/assetlinks.json",

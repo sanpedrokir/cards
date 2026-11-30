@@ -10,6 +10,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
+import type { CardScanResult } from "./actions";
 
 type GetToken = (opts?: { skipCache?: boolean }) => Promise<string | null>;
 
@@ -52,6 +53,58 @@ export async function withFreshSession<T>(
     if (isNextControlFlowError(err) || isStaleDeploymentError(err)) throw err;
     await getToken({ skipCache: true }).catch(() => null);
     return await call();
+  }
+}
+
+// Scans the card photo via /api/scan, authenticating with a freshly minted
+// token in the Authorization header (never a possibly-stale cookie). Retries
+// once with a force-refreshed token on 401. Never throws: failures come back
+// as `{ error, code }`, where `code` (HTTP status, or "net" when the request
+// never completed) is shown to the user so a screenshot says what went wrong.
+export async function scanCardPhoto(
+  getToken: GetToken,
+  file: File
+): Promise<CardScanResult & { code?: string }> {
+  async function attempt(skipCache: boolean): Promise<Response> {
+    const token = await getToken(skipCache ? { skipCache: true } : undefined).catch(() => null);
+    const body = new FormData();
+    body.set("image", file);
+    return fetch("/api/scan", {
+      method: "POST",
+      body,
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+  }
+
+  let res: Response;
+  try {
+    res = await attempt(false);
+    if (res.status === 401) res = await attempt(true);
+  } catch (err) {
+    reportActionError(err, "scan:network");
+    return {
+      error: "Couldn't reach Vaulted -- check your connection and try again.",
+      code: "net",
+    };
+  }
+
+  if (!res.ok) {
+    const code = String(res.status);
+    reportActionError(new Error(`scan failed with HTTP ${code}`), "scan:http");
+    const message =
+      res.status === 401
+        ? "Your session expired. Please reload the page and try again."
+        : res.status === 413
+          ? "That photo is too large to upload. Please pick a smaller one."
+          : "Couldn't scan the photo. Please try again, or enter the details manually.";
+    return { error: message, code };
+  }
+
+  try {
+    return (await res.json()) as CardScanResult;
+  } catch (err) {
+    reportActionError(err, "scan:parse");
+    return { error: "Couldn't scan the photo. Please try again.", code: "parse" };
   }
 }
 

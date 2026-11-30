@@ -5,7 +5,6 @@ import { useActionState, useRef, useState, useTransition } from "react";
 import { useAuth } from "@clerk/nextjs";
 import {
   purchaseCard,
-  analyzeCardPhoto,
   checkEbayPriceForQuery,
   type EbayPriceEstimate,
 } from "@/lib/actions";
@@ -15,6 +14,7 @@ import {
   isStaleDeploymentError,
   MAX_UPLOAD_BYTES,
   reportActionError,
+  scanCardPhoto,
   withFreshSession,
 } from "@/lib/call-action";
 import { formatMoney, formatDate, todayIso } from "@/lib/format";
@@ -47,8 +47,9 @@ export default function PurchaseForm({
           };
         }
         reportActionError(err, "purchaseCard");
+        const detail = err instanceof Error ? err.message.slice(0, 60) : "unknown";
         return {
-          error: "Couldn't save the card -- check your connection and tap Add Card again.",
+          error: `Couldn't save the card -- check your connection and tap Add Card again. (save: ${detail})`,
         };
       }
     },
@@ -160,28 +161,10 @@ export default function PurchaseForm({
     autoFilledRef.current.clear();
 
     startScan(async () => {
-      const formData = new FormData();
-      formData.set("image", file);
-      let result;
-      try {
-        result = await withFreshSession(getToken, () => analyzeCardPhoto(formData));
-      } catch (err) {
-        if (isStaleDeploymentError(err)) {
-          // Only the picked photo is lost on reload; nothing typed yet that
-          // a rescan wouldn't refill.
-          setScanError("Vaulted was just updated -- reloading. Please pick the photo again.");
-          setTimeout(() => window.location.reload(), 1500);
-          return;
-        }
-        reportActionError(err, "analyzeCardPhoto");
-        setScanError(
-          "Couldn't scan the photo -- check your connection and try again, or enter the details manually."
-        );
-        return;
-      }
+      const result = await scanCardPhoto(getToken, file);
 
       if (result.error) {
-        setScanError(result.error);
+        setScanError(result.code ? `${result.error} (scan ${result.code})` : result.error);
         return;
       }
 
