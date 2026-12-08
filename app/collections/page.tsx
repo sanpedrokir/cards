@@ -1,16 +1,14 @@
 import { requirePageUserId } from "@/lib/auth-helpers";
 import { getCollectionContext, getCollectionLimit } from "@/lib/collections";
-import { getCategories, readCollectionSummaries } from "@/lib/store";
+import { readCollectionSummaries } from "@/lib/store";
 import CollectionManager from "@/components/CollectionManager";
-import CategoryManager from "@/components/CategoryManager";
 
 export default async function CollectionsPage() {
   const userId = await requirePageUserId();
-  const [all, { active }, limit, categories] = await Promise.all([
+  const [all, { active }, limit] = await Promise.all([
     readCollectionSummaries(userId),
     getCollectionContext(userId),
     getCollectionLimit(userId),
-    getCategories(userId),
   ]);
 
   return (
@@ -32,10 +30,6 @@ export default async function CollectionsPage() {
         }))}
         activeId={active.id}
         limit={limit}
-      />
-
-      <CategoryManager
-        categories={categories.map(({ id, name, itemCount }) => ({ id, name, itemCount }))}
       />
     </div>
   );

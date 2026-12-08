@@ -26,8 +26,6 @@ import {
   convertCurrency,
   createCollection,
   createCategory,
-  renameCategory,
-  deleteCategory,
   getCategory,
   MAX_CATEGORIES,
   MAX_CATEGORY_NAME_LENGTH,
@@ -1014,56 +1012,23 @@ function categoryNameError(name: string | undefined): string | null {
   return null;
 }
 
-function revalidateCategoryPaths() {
-  revalidatePath("/collections");
-  revalidatePath("/cards/new");
-  revalidatePath("/cards");
-}
-
-export async function createCategoryAction(
-  _prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
+// Adds a category from the add-item form and returns it so the form can
+// select it straight away.
+export async function addCategoryAction(
+  rawName: string
+): Promise<{ error?: string; category?: { id: string; name: string; style: ItemKind } }> {
   const userId = await requirePageUserId();
-  const name = textField(formData, "name");
-  const error = categoryNameError(name);
-  if (error || !name) return { error: error ?? "Enter a category name." };
+  const name = rawName.trim();
+  const error = categoryNameError(name || undefined);
+  if (error) return { error };
 
   const result = await createCategory(userId, name);
-  if (result === "duplicate") return { error: "You already have a category with that name." };
-  if (result === "limit-reached") {
+  if (result.status === "duplicate") return { error: "You already have a category with that name." };
+  if (result.status === "limit-reached") {
     return { error: `You can have up to ${MAX_CATEGORIES} categories.` };
   }
-  revalidateCategoryPaths();
-  return {};
-}
-
-export async function renameCategoryAction(
-  _prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const userId = await requirePageUserId();
-  const id = textField(formData, "categoryId");
-  const name = textField(formData, "name");
-  const error = categoryNameError(name);
-  if (error || !name) return { error: error ?? "Enter a category name." };
-  if (!id) return { error: "Category not found." };
-
-  const result = await renameCategory(userId, id, name);
-  if (result === "duplicate") return { error: "You already have a category with that name." };
-  if (result !== "ok") return { error: "Category not found." };
-  revalidateCategoryPaths();
-  return {};
-}
-
-export async function deleteCategoryAction(categoryId: string): Promise<FormState> {
-  const userId = await requirePageUserId();
-  const result = await deleteCategory(userId, categoryId);
-  if (result === "in-use") {
-    return { error: "Move or delete the items in this category first." };
-  }
-  revalidateCategoryPaths();
-  return {};
+  revalidatePath("/cards/new");
+  return { category: result.category };
 }
 
 export async function checkEbayPrice(cardId: string): Promise<EbayPriceEstimate> {

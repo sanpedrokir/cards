@@ -500,7 +500,10 @@ export async function getCategory(userId: string, id: string): Promise<ItemCateg
 
 export type CategoryWriteResult = "ok" | "duplicate" | "limit-reached" | "not-found";
 
-export async function createCategory(userId: string, name: string): Promise<CategoryWriteResult> {
+export async function createCategory(
+  userId: string,
+  name: string
+): Promise<{ status: CategoryWriteResult; category?: ItemCategory }> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -511,15 +514,18 @@ export async function createCategory(userId: string, name: string): Promise<Cate
     );
     if (count.rows[0].n >= MAX_CATEGORIES) {
       await client.query("ROLLBACK");
-      return "limit-reached";
+      return { status: "limit-reached" };
     }
+    const style = styleForName(name);
     const inserted = await client.query(
       `INSERT INTO item_categories (id, user_id, name, style) VALUES ($1, $2, $3, $4)
        ON CONFLICT DO NOTHING RETURNING id`,
-      [randomUUID(), userId, name, styleForName(name)]
+      [randomUUID(), userId, name, style]
     );
     await client.query("COMMIT");
-    return inserted.rows.length ? "ok" : "duplicate";
+    return inserted.rows.length
+      ? { status: "ok", category: { id: inserted.rows[0].id, name, style } }
+      : { status: "duplicate" };
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     throw err;
