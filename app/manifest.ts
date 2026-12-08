@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Vaulted",
-    short_name: "Vaulted",
+    name: "Vaulted Intl",
+    short_name: "Vaulted Intl",
     description: "Track purchases, sales and profit for your card business.",
     start_url: "/",
     display: "standalone",

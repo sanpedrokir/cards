@@ -83,7 +83,7 @@ export async function scanCardPhoto(
   } catch (err) {
     reportActionError(err, "scan:network");
     return {
-      error: "Couldn't reach Vaulted -- check your connection and try again.",
+      error: "Couldn't reach Vaulted Intl -- check your connection and try again.",
       code: "net",
     };
   }

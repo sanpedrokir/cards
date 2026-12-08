@@ -3,7 +3,7 @@ import { requireSignedInUserId } from "@/lib/auth-helpers";
 import DeleteAccountForm from "@/components/DeleteAccountForm";
 
 export const metadata = {
-  title: "Account — Vaulted",
+  title: "Account — Vaulted Intl",
 };
 
 export default async function AccountPage() {

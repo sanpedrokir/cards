@@ -43,7 +43,7 @@ export default function PurchaseForm({
         if (isStaleDeploymentError(err)) {
           // Reloading would wipe what they typed, so let them choose when.
           return {
-            error: "Vaulted was just updated. Please reload the page, then add the card again.",
+            error: "Vaulted Intl was just updated. Please reload the page, then add the card again.",
           };
         }
         reportActionError(err, "purchaseCard");

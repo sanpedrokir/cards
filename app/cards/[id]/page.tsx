@@ -46,7 +46,7 @@ export default async function CardDetailPage({
     <div className="mx-auto max-w-lg space-y-5">
       {sold === "1" && <SaleCelebration />}
       <Link href="/cards" className="link-muted">
-        ← Back to Vaulted Cards
+        ← Back to My Vault
       </Link>
 
       <div className="surface p-5">

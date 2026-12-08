@@ -101,7 +101,7 @@ export default async function DashboardPage({
 
       {cards.length === 0 && (
         <p className="text-center text-sm text-slate-900 dark:text-white">
-          Welcome to Vaulted! Record your first purchase to get started.
+          Welcome to Vaulted Intl! Record your first purchase to get started.
         </p>
       )}
 
@@ -139,7 +139,7 @@ export default async function DashboardPage({
 
       <p className="pt-2 text-center text-xs text-slate-400 dark:text-slate-500">
         <a href="mailto:vaultedsup@gmail.com" className="hover:text-amber-700 dark:hover:text-amber-400">
-          Contact Vaulted Support
+          Contact Vaulted Intl Support
         </a>
       </p>
     </div>

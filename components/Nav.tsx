@@ -60,7 +60,7 @@ const NAV_ITEMS = [
   },
   {
     href: "/cards",
-    label: "Vaulted Cards",
+    label: "My Vault",
     icon: (active: boolean) => (
       <svg viewBox="0 0 24 24" fill="none" className="h-7 w-7">
         <rect
@@ -91,7 +91,7 @@ export default function Nav() {
   const email = user?.primaryEmailAddress?.emailAddress;
 
   // "/cards" is a prefix of "/cards/new", so a plain startsWith() check would
-  // light up both "Vaulted Cards" and "Add Card" at once. Instead, pick the
+  // light up both "My Vault" and "Add Card" at once. Instead, pick the
   // single most specific (longest) matching href and only mark that one active.
   const matches = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -127,7 +127,7 @@ export default function Nav() {
           <Link href="/" className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/vaulted-logo.png" alt="" className="h-8 w-8 rounded-lg shadow-sm" />
-            <span className="font-bold text-slate-900 dark:text-white">Vaulted</span>
+            <span className="font-bold text-slate-900 dark:text-white">Vaulted Intl</span>
           </Link>
         </div>
       </header>
@@ -151,7 +151,7 @@ export default function Nav() {
           </Link>
           <Link href="/" className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/vaulted-logo.png" alt="Vaulted" className="h-8 w-8 rounded-lg shadow-sm" />
+            <img src="/vaulted-logo.png" alt="Vaulted Intl" className="h-8 w-8 rounded-lg shadow-sm" />
           </Link>
           <button
             onClick={handleSignOut}
@@ -172,7 +172,7 @@ export default function Nav() {
           <Link href="/" className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/vaulted-logo.png" alt="" className="h-8 w-8 rounded-lg shadow-sm" />
-            <span className="font-bold text-slate-900 dark:text-white">Vaulted</span>
+            <span className="font-bold text-slate-900 dark:text-white">Vaulted Intl</span>
           </Link>
           {email && (
             <span className="text-xs text-slate-400 dark:text-slate-500">{email}</span>

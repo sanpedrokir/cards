@@ -1,5 +1,5 @@
 export const metadata = {
-  title: "Support — Vaulted",
+  title: "Support — Vaulted Intl",
 };
 
 const linkClass = "font-medium text-amber-700 dark:text-amber-400";
@@ -9,7 +9,7 @@ export default function SupportPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 text-sm text-slate-700 dark:text-slate-300">
       <div>
-        <h1 className="page-title">Vaulted Support</h1>
+        <h1 className="page-title">Vaulted Intl Support</h1>
         <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
           We usually reply within 2 business days.
         </p>
@@ -31,7 +31,7 @@ export default function SupportPage() {
         <h2 className={headingClass}>Common questions</h2>
         <ul className="list-disc space-y-3 pl-5">
           <li>
-            <strong>I can&apos;t sign in.</strong> Vaulted sends a one-time
+            <strong>I can&apos;t sign in.</strong> Vaulted Intl sends a one-time
             code to your email. Check your spam folder, and make sure you
             enter the same address you signed up with.
           </li>
@@ -45,7 +45,7 @@ export default function SupportPage() {
           </li>
           <li>
             <strong>Card scanning isn&apos;t working.</strong> Allow camera
-            access when asked (on iPhone: Settings, Vaulted, Camera). Use a
+            access when asked (on iPhone: Settings, Vaulted Intl, Camera). Use a
             clear, well-lit photo in JPEG, PNG, GIF, or WEBP format. You can
             always enter the details by hand.
           </li>

@@ -14,11 +14,11 @@ export default async function PricingPage() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/vaulted-logo.png"
-          alt="Vaulted"
+          alt="Vaulted Intl"
           className="mx-auto h-20 w-20 rounded-2xl shadow-lg shadow-amber-500/25"
         />
         <h1 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
-          {subscribed ? "You're subscribed" : "Subscribe to Vaulted"}
+          {subscribed ? "You're subscribed" : "Subscribe to Vaulted Intl"}
         </h1>
         {!subscribed && (
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

@@ -19,7 +19,7 @@ const robotoMono = Roboto_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vaulted",
+  title: "Vaulted Intl",
   description: "Track purchases, sales and profit for your card business.",
 };
 

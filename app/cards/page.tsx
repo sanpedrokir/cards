@@ -77,7 +77,7 @@ export default async function CardsPage({
     <div className="space-y-5">
       <CollectionSwitcher collections={collections} activeId={active.id} />
       <div className="flex items-center justify-between">
-        <h1 className="page-title">Vaulted Cards</h1>
+        <h1 className="page-title">My Vault</h1>
         <Link href="/cards/new" prefetch={true} className="btn-primary-sm">
           <span className="text-base leading-none">+</span> Add Card
         </Link>
