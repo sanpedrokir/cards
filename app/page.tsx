@@ -46,61 +46,6 @@ export default async function DashboardPage({
         </p>
       )}
 
-      {allCollections.length > 1 && (
-        <div className="space-y-2">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-            All inventories
-          </h2>
-          <div className="surface overflow-hidden border-0">
-            {allCollections.map(({ collection, db: collectionDb }) => {
-              const t = getTotals(collectionDb);
-              const cur = collectionDb.investment?.currency ?? "SGD";
-              return (
-                <div key={collection.id} className="space-y-2 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                      {collection.name}
-                    </span>
-                  </div>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs text-slate-500 dark:text-slate-400 sm:grid-cols-4">
-                    <div>
-                      <dt>Price paid</dt>
-                      <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
-                        {formatMoney(t.totalCost, cur)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Sales</dt>
-                      <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
-                        {formatMoney(t.totalSales, cur)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Profit</dt>
-                      <dd
-                        className={`mt-0.5 text-sm font-semibold tabular-nums ${
-                          t.totalProfit >= 0
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-rose-600 dark:text-rose-400"
-                        }`}
-                      >
-                        {formatMoney(t.totalProfit, cur)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Items</dt>
-                      <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
-                        {collectionDb.cards.length}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {cards.length === 0 && (
         <p className="text-center text-sm text-slate-900 dark:text-white">
           Welcome to Vaulted Intl! Record your first purchase to get started.
