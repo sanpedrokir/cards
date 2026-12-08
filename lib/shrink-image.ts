@@ -7,8 +7,8 @@
 // shrinking wouldn't help, the original is returned untouched and the server
 // decides.
 
-const MAX_SIDE = 2000;
-const JPEG_QUALITY = 0.85;
+const MAX_SIDE = 1280;
+const JPEG_QUALITY = 0.82;
 
 // Anything beyond this is not a card photo; refuse before reading it into
 // memory.

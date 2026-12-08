@@ -83,6 +83,9 @@ export default function PurchaseForm({
   const certNumberRef = useRef<HTMLInputElement>(null);
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  // The card's position found by the scan, sent with the save so the server
+  // can crop without asking the AI again.
+  const [cropBox, setCropBox] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   // Tracks which fields currently hold a value from a *previous* scan (as
   // opposed to something the user typed themselves), so a re-scan can clear
@@ -144,6 +147,7 @@ export default function PurchaseForm({
       return;
     }
 
+    setCropBox("");
     setFileName(file?.name ?? null);
     setPreviewUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
@@ -170,6 +174,7 @@ export default function PurchaseForm({
       }
 
       if (result.kind) setKind(result.kind);
+      setCropBox(result.cropBox ?? "");
       for (const key of Object.keys(fieldRefs) as (keyof typeof fieldRefs)[]) {
         const value = result[key];
         const ref = fieldRefs[key];
@@ -189,6 +194,7 @@ export default function PurchaseForm({
       <input type="hidden" name="collectionId" value={collectionId} />
       <input type="hidden" name="categoryId" value={category?.id ?? ""} />
       <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="cropBox" value={cropBox} />
       <fieldset className="min-w-0 space-y-4">
         <div>
           <span className="label-field">
@@ -407,7 +413,9 @@ export default function PurchaseForm({
         </p>
       )}
 
-      <SubmitButton className="w-full">Add to Vault</SubmitButton>
+      <SubmitButton className="w-full" disabled={isScanning}>
+        {isScanning ? "Scanning…" : "Add to Vault"}
+      </SubmitButton>
     </form>
   );
 }

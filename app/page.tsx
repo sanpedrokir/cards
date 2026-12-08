@@ -1,6 +1,6 @@
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { readAllCollections } from "@/lib/store";
-import { getCollectionContext } from "@/lib/collections";
+import { getCards, getInvestment } from "@/lib/store";
+import { withActiveCollection } from "@/lib/collections";
 import { getMonthlySummary, getTotals } from "@/lib/calculations";
 import { formatMoney } from "@/lib/format";
 import DashboardHero from "@/components/DashboardHero";
@@ -17,11 +17,11 @@ export default async function DashboardPage({
   searchParams: Promise<{ checkout?: string }>;
 }) {
   const userId = await requirePageUserId();
-  const [allCollections, { collections, active }] = await Promise.all([
-    readAllCollections(userId),
-    getCollectionContext(userId),
-  ]);
-  const db = allCollections.find((c) => c.collection.id === active.id)!.db;
+  // Only the selected inventory is shown, so only its data is loaded.
+  const { collections, active, data: db } = await withActiveCollection(userId, async (id) => {
+    const [investment, cards] = await Promise.all([getInvestment(userId, id), getCards(userId, id)]);
+    return { investment, cards };
+  });
   const { investment, cards } = db;
   const { checkout } = await searchParams;
   const justSubscribed = checkout === "success";
@@ -62,7 +62,7 @@ export default async function DashboardPage({
       <div>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-            Sales{allCollections.length > 1 ? ` — ${active.name}` : ""}
+            Sales{collections.length > 1 ? ` — ${active.name}` : ""}
           </h2>
         </div>
 

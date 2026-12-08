@@ -41,8 +41,18 @@ export function formatDate(iso: string): string {
   }).format(date);
 }
 
+// Today's date (YYYY-MM-DD) in the app's home time zone. The server runs on
+// UTC, which before 8am in Singapore is still yesterday.
+export const APP_TIME_ZONE = "Asia/Singapore";
+
 export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  // en-CA formats as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: APP_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
 
 // Relative age of a timestamp, e.g. "3 hr ago".

@@ -499,14 +499,12 @@ export async function ensureCategory(
   name: string,
   style: ItemCategory["style"]
 ): Promise<ItemCategory> {
-  await sql`
+  // One round trip: the no-op update makes RETURNING give back the existing row.
+  const rows = await sql`
     INSERT INTO item_categories (id, user_id, name, style)
     VALUES (${randomUUID()}, ${userId}, ${name}, ${style})
-    ON CONFLICT DO NOTHING
-  `;
-  const rows = await sql`
-    SELECT id, name, style FROM item_categories
-    WHERE user_id = ${userId} AND lower(name) = lower(${name})
+    ON CONFLICT (user_id, lower(name)) DO UPDATE SET name = item_categories.name
+    RETURNING id, name, style
   `;
   return mapCategory(rows[0]);
 }

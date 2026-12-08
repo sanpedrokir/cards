@@ -19,7 +19,7 @@ import {
 } from "./collections";
 import { getStripe, getAppUrl } from "./stripe";
 import { getExchangeRate } from "./exchange-rates";
-import { cropToCard } from "./card-crop";
+import { cropToCard, cropToKnownBox } from "./card-crop";
 import { toItemKind, type ItemKind, itemNoun, KIND_INFO } from "./item-kinds";
 import {
   convertCurrency,
@@ -103,7 +103,10 @@ function textField(formData: FormData, name: string): string | undefined {
 
 async function encodeImage(
   file: File | null,
-  kind: ItemKind = "card"
+  kind: ItemKind = "card",
+  // From the photo scan: the card's box as JSON, or "none" when the scan
+  // found no box. Missing (no scan ran): ask the crop model.
+  cropBox?: string
 ): Promise<{ url?: string; thumbUrl?: string; error?: string }> {
   if (!file || file.size === 0) return {};
   if (!file.type.startsWith("image/")) {
@@ -125,7 +128,12 @@ async function encodeImage(
     // see lib/card-crop.ts), then shrink.
     const oriented = await sharp(buffer).rotate().toBuffer();
     // The crop model looks for a card or slab, so only cards are cropped.
-    const cropped = kind === "card" ? await cropToCard(oriented) : oriented;
+    const cropped =
+      kind !== "card" || cropBox === "none"
+        ? oriented
+        : cropBox
+          ? await cropToKnownBox(oriented, cropBox)
+          : await cropToCard(oriented);
 
     // Two sizes: a ~640px photo for the detail page / zoom, and a ~360px
     // thumbnail (roughly 15-25KB) for the card grid, which shows each card
@@ -172,6 +180,9 @@ export interface CardScanResult {
   certNumber?: string;
   // With kind "auto": what the scan decided the item is.
   kind?: ItemKind;
+  // Cards: where the card is in the photo (JSON fractions), so saving can
+  // crop without a second AI call. "none" if not found.
+  cropBox?: string;
   error?: string;
 }
 
@@ -227,7 +238,8 @@ If it is a card:
   "cardNumber": the card's print number within its set, e.g. "101" or "4/102", or null if not visible,
   "grade": the numeric grade if professionally graded (e.g. "10"), or "0" if raw,
   "gradingCompany": e.g. "PSA", "BGS", "CGC" if graded, or null,
-  "certNumber": the certification number on a graded slab's label, or null. Never guess or invent digits
+  "certNumber": the certification number on a graded slab's label, or null. Never guess or invent digits,
+  "box": the tight bounding box around the card (or the whole slab including its label) as fractions of the image from 0 to 1, e.g. {"left": 0.12, "top": 0.05, "right": 0.88, "bottom": 0.95}, or null if unsure
 }
 
 Otherwise:
@@ -357,6 +369,8 @@ If you cannot identify the card at all, reply with {"error": "Could not identify
     const graded = !!parsed.gradingCompany && !!grade && Number(grade) > 0;
     return {
       kind,
+      cropBox:
+        parsed.box && typeof parsed.box === "object" ? JSON.stringify(parsed.box) : "none",
       name: parsed.name ?? undefined,
       category: parsed.category ?? undefined,
       series: parsed.series ?? undefined,
@@ -475,10 +489,17 @@ export async function purchaseCard(
     return { error: "Enter a valid purchase price." };
   }
 
-  const { url: imageUrl, thumbUrl, error: imageError } = await encodeImage(
-    imageFile instanceof File ? imageFile : null,
-    kind
-  );
+  const rawCropBox = formData.get("cropBox");
+  const [{ url: imageUrl, thumbUrl, error: imageError }, collectionId, cardLimit] =
+    await Promise.all([
+      encodeImage(
+        imageFile instanceof File ? imageFile : null,
+        kind,
+        typeof rawCropBox === "string" && rawCropBox ? rawCropBox.slice(0, 200) : undefined
+      ),
+      resolveCollectionId(userId, formData.get("collectionId")),
+      getCardLimit(userId),
+    ]);
   if (imageError) {
     return { error: imageError };
   }
@@ -504,13 +525,7 @@ export async function purchaseCard(
     status: "available",
     createdAt: new Date().toISOString(),
   };
-  const collectionId = await resolveCollectionId(userId, formData.get("collectionId"));
-  const result = await insertCard(
-    userId,
-    collectionId,
-    card,
-    await getCardLimit(userId)
-  );
+  const result = await insertCard(userId, collectionId, card, cardLimit);
   if (result !== "ok") {
     // The photo was already uploaded; don't leave it orphaned in storage.
     await Promise.all(

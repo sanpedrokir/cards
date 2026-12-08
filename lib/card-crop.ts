@@ -49,6 +49,30 @@ function parseBox(text: string): Box | null {
 const SKIP_AFTER_REJECTION_MS = 10 * 60 * 1000;
 let skipUntil = 0;
 
+// Crops to a box the photo scan already found (as JSON fractions), without
+// asking the model again. Returns the photo unchanged if the box is unusable.
+export async function cropToKnownBox(oriented: Buffer, boxJson: string): Promise<Buffer> {
+  try {
+    const box = parseBox(boxJson);
+    if (!box) return oriented;
+    const meta = await sharp(oriented).metadata();
+    if (!meta.width || !meta.height) return oriented;
+    return await extractBox(oriented, box, meta.width, meta.height);
+  } catch {
+    return oriented;
+  }
+}
+
+function extractBox(oriented: Buffer, box: Box, width: number, height: number): Promise<Buffer> {
+  const left = Math.max(0, Math.floor((box.left - PADDING) * width));
+  const top = Math.max(0, Math.floor((box.top - PADDING) * height));
+  const right = Math.min(width, Math.ceil((box.right + PADDING) * width));
+  const bottom = Math.min(height, Math.ceil((box.bottom + PADDING) * height));
+  return sharp(oriented)
+    .extract({ left, top, width: right - left, height: bottom - top })
+    .toBuffer();
+}
+
 // `oriented` must already have EXIF rotation applied (so the box the model
 // sees lines up with the pixels we crop).
 export async function cropToCard(oriented: Buffer): Promise<Buffer> {
@@ -92,14 +116,7 @@ export async function cropToCard(oriented: Buffer): Promise<Buffer> {
     const box = textBlock && "text" in textBlock ? parseBox(textBlock.text) : null;
     if (!box) return oriented;
 
-    const left = Math.max(0, Math.floor((box.left - PADDING) * width));
-    const top = Math.max(0, Math.floor((box.top - PADDING) * height));
-    const right = Math.min(width, Math.ceil((box.right + PADDING) * width));
-    const bottom = Math.min(height, Math.ceil((box.bottom + PADDING) * height));
-
-    return await sharp(oriented)
-      .extract({ left, top, width: right - left, height: bottom - top })
-      .toBuffer();
+    return await extractBox(oriented, box, width, height);
   } catch (err) {
     if (err instanceof Anthropic.APIError && [400, 401, 402, 403, 429].includes(err.status ?? 0)) {
       skipUntil = Date.now() + SKIP_AFTER_REJECTION_MS;
