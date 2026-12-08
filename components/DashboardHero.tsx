@@ -69,7 +69,7 @@ export default function DashboardHero({
 
         <div className="mt-4 flex flex-wrap gap-2">
           <Pill label="Revenue" value={formatMoney(totals.totalSales, currency)} />
-          <Pill label="Cost of items sold" value={formatMoney(totals.costOfSold, currency)} />
+          <Pill label="Cost" value={formatMoney(totals.costOfSold, currency)} />
           <div className={PILL}>{currencyPill}</div>
         </div>
       </div>
