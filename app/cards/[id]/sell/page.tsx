@@ -3,18 +3,13 @@ import { notFound, redirect } from "next/navigation";
 import { requirePageUserId } from "@/lib/auth-helpers";
 import { getCardById, getInvestment } from "@/lib/store";
 import SellForm from "@/components/SellForm";
-import { SALE_CHANNELS } from "@/lib/format";
 
 export default async function SellCardPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ channel?: string }>;
 }) {
   const { id } = await params;
-  const { channel } = await searchParams;
-  const defaultChannel = SALE_CHANNELS.find((c) => c === channel) ?? "";
   const userId = await requirePageUserId();
   const card = await getCardById(userId, id);
 
@@ -39,7 +34,6 @@ export default async function SellCardPage({
           cardId={card.id}
           purchasePrice={card.purchasePrice}
           currency={currency}
-          defaultChannel={defaultChannel}
         />
       </div>
     </div>

@@ -45,11 +45,6 @@ export default function CardTile({
           >
             {sold ? "Sold" : "In stock"}
           </span>
-          {!sold && card.listedAt && (
-            <span className="rounded bg-orange-500 px-1.5 py-px text-[10px] font-bold uppercase leading-4 tracking-wide text-white">
-              Listed
-            </span>
-          )}
           {card.kind === "card" && card.cardNumber && (
             <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">
               {card.cardNumber}

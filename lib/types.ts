@@ -18,8 +18,6 @@ export interface Card {
   // The user's own category (item_categories), e.g. "Handbags"
   categoryId?: string;
   categoryName?: string;
-  // Set when the user marked the item as listed on Carousell (ISO timestamp).
-  listedAt?: string;
   name: string;
   purchasePrice: number;
   estimatedValue?: number;

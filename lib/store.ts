@@ -41,7 +41,6 @@ function mapCard(row: any): Card {
     kind: toItemKind(row.kind),
     categoryId: row.category_id ?? undefined,
     categoryName: row.category_name ?? undefined,
-    listedAt: row.listed_at ? toIsoTimestamp(row.listed_at) : undefined,
     name: row.name,
     purchasePrice: toNumber(row.purchase_price),
     estimatedValue: toOptionalNumber(row.estimated_value),
@@ -691,20 +690,6 @@ export async function countCardsInCollection(
 }
 
 export type UpdatePriceResult = "ok" | "not-found" | "locked";
-
-// Marks an item as listed on Carousell (or clears the mark).
-export async function setCardListed(
-  userId: string,
-  cardId: string,
-  listed: boolean
-): Promise<boolean> {
-  const rows = await sql`
-    UPDATE cards SET listed_at = CASE WHEN ${listed} THEN COALESCE(listed_at, now()) ELSE NULL END
-    WHERE id = ${cardId} AND user_id = ${userId}
-    RETURNING id
-  `;
-  return rows.length > 0;
-}
 
 // Sold cards are locked: their recorded profit shouldn't change later.
 export async function updateCardPurchasePrice(

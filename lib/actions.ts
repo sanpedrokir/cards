@@ -43,7 +43,6 @@ import {
   setCollectionIcon,
   setSubscriptionGateEnabled,
   updateCardEstimatedValue,
-  setCardListed,
   updateCardPurchasePrice,
   upsertInvestment,
   upsertSubscriptionCustomer,
@@ -554,12 +553,6 @@ export async function updateCardPurchasePriceAction(
 
   revalidateCardPaths(cardId);
   return {};
-}
-
-export async function setListedAction(cardId: string, listed: boolean): Promise<void> {
-  const userId = await requirePageUserId();
-  await setCardListed(userId, cardId, listed);
-  revalidateCardPaths(cardId);
 }
 
 export async function deleteCardAction(cardId: string): Promise<void> {
