@@ -579,7 +579,8 @@ export async function createCollectionAction(
   const error = collectionNameError(name, collections.map((c) => c.name));
   if (error || !name) return { error: error ?? "Enter an inventory name." };
 
-  const result = await createCollection(userId, name, await getCollectionLimit(userId));
+  const kind = formData.get("kind") === "other" ? "other" : "card";
+  const result = await createCollection(userId, name, await getCollectionLimit(userId), kind);
   if (!result.ok) {
     return {
       error: "Free accounts can have up to 2 inventories. Subscribe for unlimited inventories.",

@@ -25,8 +25,11 @@ export default function PurchaseForm({
   collectionId,
   categories: initialCategories,
   initialCategoryId,
+  scan = true,
 }: {
   collectionId: string;
+  // false: the photo is just attached, nothing is read from it.
+  scan?: boolean;
   // The user's own categories (always at least one).
   categories: ItemCategory[];
   initialCategoryId?: string;
@@ -154,6 +157,7 @@ export default function PurchaseForm({
       if (ref?.current) ref.current.value = "";
     }
     autoFilledRef.current.clear();
+    if (!scan) return;
 
     startScan(async () => {
       const result = await scanCardPhoto(getToken, file, kind);
@@ -191,7 +195,7 @@ export default function PurchaseForm({
               htmlFor="image"
               className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-amber-600 px-4 py-2 text-sm font-semibold text-amber-950 shadow-sm shadow-amber-500/25 transition-all hover:brightness-105"
             >
-              Upload/Scan
+              {scan ? "Upload/Scan" : "Add photo"}
             </label>
             <input
               ref={imageInputRef}
@@ -215,10 +219,12 @@ export default function PurchaseForm({
               />
             </div>
           )}
-          <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-            Take a photo with your camera, or upload one from a scanner app --
-            we&apos;ll automatically fill in the fields below.
-          </p>
+          {scan && (
+            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+              Take a photo with your camera, or upload one from a scanner app --
+              we&apos;ll automatically fill in the fields below.
+            </p>
+          )}
           {isScanning && (
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Scanning…</p>
           )}

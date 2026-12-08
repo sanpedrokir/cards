@@ -83,6 +83,7 @@ function mapCollection(row: any): Collection {
     name: row.name,
     createdAt: toIsoTimestamp(row.created_at),
     iconUrl: row.icon_url ?? undefined,
+    kind: row.kind === "other" ? "other" : "card",
   };
 }
 
@@ -169,7 +170,8 @@ export type CreateCollectionResult =
 export async function createCollection(
   userId: string,
   name: string,
-  maxCollections: number | null
+  maxCollections: number | null,
+  kind: "card" | "other" = "card"
 ): Promise<CreateCollectionResult> {
   const client = await pool.connect();
   try {
@@ -189,8 +191,8 @@ export async function createCollection(
 
     const id = randomUUID();
     await client.query(
-      "INSERT INTO collections (id, user_id, name) VALUES ($1, $2, $3)",
-      [id, userId, name]
+      "INSERT INTO collections (id, user_id, name, kind) VALUES ($1, $2, $3, $4)",
+      [id, userId, name, kind]
     );
     await client.query("COMMIT");
     return { ok: true, id };
@@ -489,6 +491,24 @@ export async function getCategories(
     rows = await list();
   }
   return rows.map(mapCategory);
+}
+
+// Finds the user's category with this name, creating it if needed.
+export async function ensureCategory(
+  userId: string,
+  name: string,
+  style: ItemCategory["style"]
+): Promise<ItemCategory> {
+  await sql`
+    INSERT INTO item_categories (id, user_id, name, style)
+    VALUES (${randomUUID()}, ${userId}, ${name}, ${style})
+    ON CONFLICT DO NOTHING
+  `;
+  const rows = await sql`
+    SELECT id, name, style FROM item_categories
+    WHERE user_id = ${userId} AND lower(name) = lower(${name})
+  `;
+  return mapCategory(rows[0]);
 }
 
 export async function getCategory(userId: string, id: string): Promise<ItemCategory | null> {

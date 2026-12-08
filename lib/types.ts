@@ -45,6 +45,8 @@ export interface Collection {
   name: string;
   createdAt: string;
   iconUrl?: string;
+  // "card": scanning and grading fields. "other": comics and collectibles.
+  kind: "card" | "other";
 }
 
 export interface CollectionData {

@@ -20,6 +20,7 @@ export interface CollectionSummary {
   name: string;
   cardCount: number;
   iconUrl?: string;
+  kind: "card" | "other";
 }
 
 function CameraIcon() {
@@ -162,6 +163,7 @@ function CloseIcon() {
 
 function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number | null }) {
   const [state, formAction] = useActionState(createCollectionAction, initialFormState);
+  const [kind, setKind] = useState<"card" | "other">("card");
 
   if (atLimit) {
     return (
@@ -185,6 +187,24 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
       <label htmlFor="new-collection-name" className="label-field">
         New inventory
       </label>
+      <input type="hidden" name="kind" value={kind} />
+      <div role="radiogroup" aria-label="Inventory type" className="flex flex-wrap gap-2">
+        {([
+          ["card", "Cards"],
+          ["other", "Comics & collectibles"],
+        ] as const).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={kind === value}
+            onClick={() => setKind(value)}
+            className={kind === value ? "pill-active" : "pill"}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="flex items-center gap-2">
         <input
           id="new-collection-name"
@@ -192,7 +212,7 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
           type="text"
           required
           maxLength={40}
-          placeholder="e.g. Shop stock, Personal"
+          placeholder={kind === "card" ? "e.g. Pokemon, One Piece" : "e.g. Comic books, Figures"}
           className="input-field mt-0 py-2"
         />
         <SubmitButton small>Add</SubmitButton>
@@ -280,6 +300,7 @@ function CollectionRow({
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-slate-500 dark:text-slate-400">
           {collection.cardCount} {collection.cardCount === 1 ? "item" : "items"}
+          {collection.kind === "other" && " · Collectibles"}
           {isActive && (
             <span className="ml-2 font-semibold text-amber-700 dark:text-amber-400">
               · Current

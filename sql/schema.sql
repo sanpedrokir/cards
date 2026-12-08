@@ -134,3 +134,7 @@ CREATE TABLE IF NOT EXISTS item_categories (
 CREATE UNIQUE INDEX IF NOT EXISTS item_categories_user_name_key ON item_categories (user_id, lower(name));
 ALTER TABLE cards ADD COLUMN IF NOT EXISTS category_id UUID;
 CREATE INDEX IF NOT EXISTS cards_category_id_idx ON cards (category_id);
+
+-- Inventory type: 'card' (photo scan, grading) or 'other' (comics and other
+-- collectibles, no scan).
+ALTER TABLE collections ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'card';

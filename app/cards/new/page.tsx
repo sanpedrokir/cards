@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { countCardsInCollection, getCategories } from "@/lib/store";
+import { countCardsInCollection, ensureCategory, getCategories } from "@/lib/store";
 import { getCardLimit, withActiveCollection } from "@/lib/collections";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
 import PurchaseForm from "@/components/PurchaseForm";
@@ -19,6 +19,12 @@ export default async function NewCardPage({
     getCategories(userId),
   ]);
   const atCardLimit = cardLimit !== null && cardCount >= cardLimit;
+  // Comics & collectibles inventories file items under "Collectibles" and
+  // skip the photo scan.
+  const isCards = active.kind !== "other";
+  const formCategories = isCards
+    ? categories.filter((c) => c.style === "card").concat(categories.filter((c) => c.style !== "card"))
+    : [await ensureCategory(userId, "Collectibles", "other")];
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
@@ -45,8 +51,9 @@ export default async function NewCardPage({
         ) : (
           <PurchaseForm
             collectionId={active.id}
-            categories={categories.map(({ id, name, style }) => ({ id, name, style }))}
-            initialCategoryId={category}
+            categories={formCategories.map(({ id, name, style }) => ({ id, name, style }))}
+            initialCategoryId={isCards ? category : undefined}
+            scan={isCards}
           />
         )}
       </div>
