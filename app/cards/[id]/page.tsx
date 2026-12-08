@@ -211,7 +211,7 @@ export default async function CardDetailPage({
       </div>
 
       {card.status === "available" && (
-        <CarousellButton cardId={card.id} listingText={listingText} listedAt={card.listedAt} />
+        <CarousellButton cardId={card.id} listingText={listingText} listedAt={card.listedAt} currency={currency} />
       )}
     </div>
   );

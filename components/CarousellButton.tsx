@@ -3,7 +3,13 @@
 import { useState, useTransition } from "react";
 import { setListedAction } from "@/lib/actions";
 
-const CAROUSELL_SELL_URL = "https://www.carousell.sg/sell";
+// Carousell runs a separate site per country; pick it from the inventory's
+// currency, defaulting to Singapore.
+const CAROUSELL_SITES: Record<string, string> = {
+  SGD: "https://www.carousell.sg",
+  MYR: "https://www.carousell.com.my",
+  HKD: "https://www.carousell.com.hk",
+};
 
 // Copies a ready-made listing, marks the item as listed and opens
 // Carousell's sell page, where the user pastes it and adds the photo.
@@ -11,8 +17,10 @@ export default function CarousellButton({
   cardId,
   listingText,
   listedAt,
+  currency,
 }: {
   cardId: string;
+  currency: string;
   listingText: string;
   listedAt?: string;
 }) {
@@ -30,7 +38,7 @@ export default function CarousellButton({
 
   function handleSell() {
     // Open the window first, while the tap still counts as a user action.
-    window.open(CAROUSELL_SELL_URL, "_blank", "noopener");
+    window.open(`${CAROUSELL_SITES[currency] ?? CAROUSELL_SITES.SGD}/sell`, "_blank", "noopener");
     void copyText();
     startTransition(() => setListedAction(cardId, true));
   }
