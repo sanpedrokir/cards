@@ -12,5 +12,5 @@ export function getStripe(): Stripe {
 }
 
 export function getAppUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? "https://vaultedcards.app";
+  return process.env.NEXT_PUBLIC_APP_URL ?? "https://vaultedintl.com";
 }
