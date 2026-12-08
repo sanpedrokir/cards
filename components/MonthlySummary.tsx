@@ -62,7 +62,7 @@ function MonthCard({ m, currency }: { m: MonthSummary; currency: string }) {
         />
         <Stat label="Items sold" value={String(m.itemsSold)} />
         <Stat
-          label={`Bought (${m.itemsBought})`}
+          label={`Total Spent (${m.itemsBought})`}
           value={formatMoney(m.spent, currency)}
         />
       </dl>
