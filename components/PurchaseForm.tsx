@@ -5,7 +5,6 @@ import { useActionState, useRef, useState, useTransition } from "react";
 import { useAuth } from "@clerk/nextjs";
 import {
   purchaseCard,
-  addCategoryAction,
 } from "@/lib/actions";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import {
@@ -33,33 +32,8 @@ export default function PurchaseForm({
   initialCategoryId?: string;
 }) {
   const { getToken } = useAuth();
-  const [categories, setCategories] = useState(initialCategories);
-  const [addingCategory, setAddingCategory] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [categoryError, setCategoryError] = useState<string | null>(null);
-  const [isAddingCategory, startAddCategory] = useTransition();
-  const [categoryId, setCategoryId] = useState(
-    categories.some((c) => c.id === initialCategoryId) ? initialCategoryId! : categories[0]?.id
-  );
-  const category = categories.find((c) => c.id === categoryId) ?? categories[0];
-
-  function handleAddCategory() {
-    const name = newCategoryName.trim();
-    if (!name) return;
-    startAddCategory(async () => {
-      const result = await addCategoryAction(name);
-      if (result.error || !result.category) {
-        setCategoryError(result.error ?? "Couldn't add that category.");
-        return;
-      }
-      const added = result.category;
-      setCategories((prev) => [...prev, added]);
-      setCategoryId(added.id);
-      setNewCategoryName("");
-      setCategoryError(null);
-      setAddingCategory(false);
-    });
-  }
+  const categories = initialCategories;
+  const category = categories.find((c) => c.id === initialCategoryId) ?? categories[0];
   // The category's style picks the field labels and scan prompt.
   const kind = category?.style ?? "other";
   const info = KIND_INFO[kind];
@@ -208,78 +182,6 @@ export default function PurchaseForm({
       <input type="hidden" name="collectionId" value={collectionId} />
       <input type="hidden" name="categoryId" value={category?.id ?? ""} />
       <fieldset className="min-w-0 space-y-4">
-        <div>
-          <span className="label-field">Category</span>
-          <div role="radiogroup" aria-label="Category" className="mt-1 flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                role="radio"
-                aria-checked={c.id === category?.id}
-                onClick={() => {
-                  setCategoryId(c.id);
-                }}
-                className={c.id === category?.id ? "pill-active" : "pill"}
-              >
-                {c.name}
-              </button>
-            ))}
-            {!addingCategory && (
-              <button
-                type="button"
-                onClick={() => setAddingCategory(true)}
-                className="pill border border-dashed border-slate-300 dark:border-white/20"
-              >
-                + New
-              </button>
-            )}
-          </div>
-          {addingCategory && (
-            <div className="mt-2 flex items-center gap-2">
-              <input
-                type="text"
-                value={newCategoryName}
-                onChange={(e) => setNewCategoryName(e.target.value)}
-                onKeyDown={(e) => {
-                  // Enter adds the category instead of submitting the item.
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddCategory();
-                  }
-                  if (e.key === "Escape") setAddingCategory(false);
-                }}
-                maxLength={30}
-                autoFocus
-                aria-label="New category name"
-                placeholder="e.g. Handbags, Sneakers"
-                className="input-field mt-0 py-2"
-              />
-              <button
-                type="button"
-                onClick={handleAddCategory}
-                disabled={isAddingCategory}
-                className="btn-primary-sm shrink-0"
-              >
-                {isAddingCategory ? "Adding…" : "Add"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAddingCategory(false);
-                  setCategoryError(null);
-                }}
-                className="link-muted shrink-0"
-              >
-                Cancel
-              </button>
-            </div>
-          )}
-          {categoryError && (
-            <p className="mt-1 text-sm text-rose-600 dark:text-rose-400">{categoryError}</p>
-          )}
-        </div>
-
         <div>
           <span className="label-field">
             Photo
@@ -495,7 +397,7 @@ export default function PurchaseForm({
         </p>
       )}
 
-      <SubmitButton className="w-full">Add to {category?.name ?? "Vault"}</SubmitButton>
+      <SubmitButton className="w-full">Add to Vault</SubmitButton>
     </form>
   );
 }

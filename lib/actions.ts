@@ -24,10 +24,7 @@ import { toItemKind, type ItemKind, itemNoun, KIND_INFO } from "./item-kinds";
 import {
   convertCurrency,
   createCollection,
-  createCategory,
   getCategory,
-  MAX_CATEGORIES,
-  MAX_CATEGORY_NAME_LENGTH,
   deleteAllUserData,
   deleteCard,
   deleteCollection,
@@ -835,33 +832,6 @@ export async function toggleSubscriptionGate(): Promise<void> {
   const enabled = await isSubscriptionGateEnabled();
   await setSubscriptionGateEnabled(!enabled);
   revalidatePath("/admin");
-}
-
-function categoryNameError(name: string | undefined): string | null {
-  if (!name) return "Enter a category name.";
-  if (name.length > MAX_CATEGORY_NAME_LENGTH) {
-    return `Category names can be up to ${MAX_CATEGORY_NAME_LENGTH} characters.`;
-  }
-  return null;
-}
-
-// Adds a category from the add-item form and returns it so the form can
-// select it straight away.
-export async function addCategoryAction(
-  rawName: string
-): Promise<{ error?: string; category?: { id: string; name: string; style: ItemKind } }> {
-  const userId = await requirePageUserId();
-  const name = rawName.trim();
-  const error = categoryNameError(name || undefined);
-  if (error) return { error };
-
-  const result = await createCategory(userId, name);
-  if (result.status === "duplicate") return { error: "You already have a category with that name." };
-  if (result.status === "limit-reached") {
-    return { error: `You can have up to ${MAX_CATEGORIES} categories.` };
-  }
-  revalidatePath("/cards/new");
-  return { category: result.category };
 }
 
 export async function sellCard(
