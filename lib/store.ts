@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import { sql, pool } from "./db";
+import { toItemKind } from "./item-kinds";
 import type { Card, Collection, CollectionData, Database, Investment, Sale } from "./types";
 
 export const DEFAULT_COLLECTION_NAME = "My Collection";
@@ -37,6 +38,7 @@ function mapInvestment(row: any): Investment {
 function mapCard(row: any): Card {
   const card: Card = {
     id: row.id,
+    kind: toItemKind(row.kind),
     name: row.name,
     purchasePrice: toNumber(row.purchase_price),
     estimatedValue: toOptionalNumber(row.estimated_value),
@@ -382,6 +384,7 @@ export async function readCollectionSummaries(
 
 export interface CardsPageOptions {
   status: string;
+  kind: string; // "all" or an ItemKind
   query: string;
   page: number;
   pageSize: number;
@@ -398,7 +401,7 @@ export interface CardsPageResult {
 export async function getCardsPage(
   userId: string,
   collectionId: string,
-  { status, query, page, pageSize }: CardsPageOptions
+  { status, kind, query, page, pageSize }: CardsPageOptions
 ): Promise<CardsPageResult> {
   const offset = (Math.max(1, page) - 1) * pageSize;
   // Escape LIKE wildcards so searching "100%" or "a_b" matches literally.
@@ -409,7 +412,8 @@ export async function getCardsPage(
       SELECT * FROM cards
       WHERE user_id = ${userId} AND collection_id = ${collectionId}
         AND (${status} = 'all' OR status = ${status})
-        AND (${query} = '' OR name ILIKE ${likeQuery})
+        AND (${kind} = 'all' OR kind = ${kind})
+        AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
       ORDER BY created_at DESC
       LIMIT ${pageSize} OFFSET ${offset}
     `,
@@ -417,7 +421,8 @@ export async function getCardsPage(
       SELECT COUNT(*) AS total FROM cards
       WHERE user_id = ${userId} AND collection_id = ${collectionId}
         AND (${status} = 'all' OR status = ${status})
-        AND (${query} = '' OR name ILIKE ${likeQuery})
+        AND (${kind} = 'all' OR kind = ${kind})
+        AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
     `,
   ]);
 
@@ -425,6 +430,19 @@ export async function getCardsPage(
     cards: rows.map(mapCard),
     totalCount: toNumber(countRows[0].total),
   };
+}
+
+// Which kinds of item a collection holds, so the list only offers a type
+// filter once there's more than one kind to filter between.
+export async function getKindsInCollection(
+  userId: string,
+  collectionId: string
+): Promise<string[]> {
+  const rows = await sql`
+    SELECT DISTINCT kind FROM cards
+    WHERE user_id = ${userId} AND collection_id = ${collectionId}
+  `;
+  return rows.map((r) => String(r.kind));
 }
 
 export async function getCardById(userId: string, id: string): Promise<Card | null> {
@@ -492,15 +510,15 @@ export async function insertCard(
       `INSERT INTO cards (
         id, user_id, collection_id, name, purchase_price, purchase_date, category, series, card_number,
         grade, grading_company, cert_number, quantity, notes, image_url, status, created_at, thumb_url,
-        estimated_value, estimated_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+        estimated_value, estimated_at, kind
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
       [
         card.id, userId, collectionId, card.name, card.purchasePrice, card.purchaseDate,
         card.category ?? null, card.series ?? null, card.cardNumber ?? null,
         card.grade ?? null, card.gradingCompany ?? null, card.certNumber ?? null,
         card.quantity ?? null, card.notes ?? null, card.imageUrl ?? null,
         card.status, card.createdAt, card.thumbUrl ?? null, card.estimatedValue ?? null,
-        card.estimatedAt ?? null,
+        card.estimatedAt ?? null, card.kind,
       ]
     );
     await client.query("COMMIT");

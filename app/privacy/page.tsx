@@ -9,8 +9,9 @@ export default function PrivacyPage() {
       </div>
 
       <p>
-        Vaulted Intl (&quot;the app&quot;, &quot;we&quot;) helps you track trading
-        card purchases, sales, and profit. This page explains what
+        Vaulted Intl (&quot;the app&quot;, &quot;we&quot;) helps you track
+        purchases, sales, and profit for collectibles such as trading cards,
+        books and bags. This page explains what
         information we collect, how it&apos;s used, and who we share it
         with.
       </p>

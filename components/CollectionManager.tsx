@@ -192,7 +192,7 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
           type="text"
           required
           maxLength={40}
-          placeholder="e.g. Pokemon, Sports cards"
+          placeholder="e.g. Pokemon cards, Handbags"
           className="input-field mt-0 py-2"
         />
         <SubmitButton small>Add</SubmitButton>

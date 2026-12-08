@@ -63,12 +63,14 @@ export async function withFreshSession<T>(
 // never completed) is shown to the user so a screenshot says what went wrong.
 export async function scanCardPhoto(
   getToken: GetToken,
-  file: File
+  file: File,
+  kind: string = "card"
 ): Promise<CardScanResult & { code?: string }> {
   async function attempt(skipCache: boolean): Promise<Response> {
     const token = await getToken(skipCache ? { skipCache: true } : undefined).catch(() => null);
     const body = new FormData();
     body.set("image", file);
+    body.set("kind", kind);
     return fetch("/api/scan", {
       method: "POST",
       body,

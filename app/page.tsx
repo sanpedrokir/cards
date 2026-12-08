@@ -86,7 +86,7 @@ export default async function DashboardPage({
                       </dd>
                     </div>
                     <div>
-                      <dt>Cards</dt>
+                      <dt>Items</dt>
                       <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
                         {collectionDb.cards.length}
                       </dd>

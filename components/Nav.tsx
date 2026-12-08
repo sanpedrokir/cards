@@ -23,7 +23,7 @@ const NAV_ITEMS = [
   },
   {
     href: "/cards/new",
-    label: "Add Card",
+    label: "Add Item",
     icon: (active: boolean) => (
       <svg viewBox="0 0 24 24" fill="none" className="h-7 w-7">
         <circle
@@ -91,7 +91,7 @@ export default function Nav() {
   const email = user?.primaryEmailAddress?.emailAddress;
 
   // "/cards" is a prefix of "/cards/new", so a plain startsWith() check would
-  // light up both "My Vault" and "Add Card" at once. Instead, pick the
+  // light up both "My Vault" and "Add Item" at once. Instead, pick the
   // single most specific (longest) matching href and only mark that one active.
   const matches = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);

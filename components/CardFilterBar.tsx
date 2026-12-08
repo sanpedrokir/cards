@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTransition } from "react";
+import { ITEM_KINDS, KIND_INFO } from "@/lib/item-kinds";
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -12,17 +13,26 @@ const FILTERS = [
 export default function CardFilterBar({
   defaultQuery,
   defaultStatus,
+  defaultKind,
+  kinds,
 }: {
   defaultQuery: string;
   defaultStatus: string;
+  defaultKind: string;
+  // Kinds present in the collection; the type row is hidden when empty.
+  kinds: string[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
 
-  function updateParams(next: { status?: string; q?: string }) {
+  function updateParams(next: { status?: string; kind?: string; q?: string }) {
     const params = new URLSearchParams(searchParams.toString());
+    if (next.kind !== undefined) {
+      if (next.kind === "all") params.delete("kind");
+      else params.set("kind", next.kind);
+    }
     if (next.status !== undefined) {
       if (next.status === "all") params.delete("status");
       else params.set("status", next.status);
@@ -53,7 +63,7 @@ export default function CardFilterBar({
         </svg>
         <input
           type="search"
-          placeholder="Search by card name…"
+          placeholder="Search by name or brand…"
           defaultValue={defaultQuery}
           onChange={(e) => updateParams({ q: e.target.value })}
           className="input-field mt-0 rounded-full py-3 pl-11"
@@ -74,6 +84,20 @@ export default function CardFilterBar({
           );
         })}
       </div>
+      {kinds.length > 0 && (
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          {[{ value: "all", label: "All types" }, ...ITEM_KINDS.filter((k) => kinds.includes(k) || k === defaultKind).map((k) => ({ value: k, label: KIND_INFO[k].plural }))].map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => updateParams({ kind: option.value })}
+              className={defaultKind === option.value ? "pill-active" : "pill"}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

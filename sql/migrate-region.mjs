@@ -92,6 +92,7 @@ counts.cards = await copyTable("cards", [
   "name",
   "purchase_price",
   "purchase_date",
+  "kind",
   "category",
   "series",
   "card_number",

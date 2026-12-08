@@ -45,7 +45,7 @@ export default function CardTile({
           >
             {sold ? "Sold" : "In stock"}
           </span>
-          {card.cardNumber && (
+          {card.kind === "card" && card.cardNumber && (
             <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">
               {card.cardNumber}
             </span>
@@ -55,8 +55,10 @@ export default function CardTile({
         <p className="line-clamp-2 text-[13px] font-bold leading-tight text-slate-900 dark:text-white">
           {card.name}
         </p>
-        {card.series && (
-          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{card.series}</p>
+        {(card.kind === "card" ? card.series : card.category) && (
+          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+            {card.kind === "card" ? card.series : card.category}
+          </p>
         )}
         {grade && <span className="tag !text-[10px]">{grade}</span>}
 

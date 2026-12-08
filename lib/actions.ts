@@ -21,6 +21,7 @@ import { getStripe, getAppUrl } from "./stripe";
 import { searchEbayActiveListings, type EbayListing } from "./ebay";
 import { getExchangeRate } from "./exchange-rates";
 import { cropToCard } from "./card-crop";
+import { toItemKind, type ItemKind, itemNoun, KIND_INFO } from "./item-kinds";
 import {
   convertCurrency,
   createCollection,
@@ -100,7 +101,8 @@ function textField(formData: FormData, name: string): string | undefined {
 }
 
 async function encodeImage(
-  file: File | null
+  file: File | null,
+  kind: ItemKind = "card"
 ): Promise<{ url?: string; thumbUrl?: string; error?: string }> {
   if (!file || file.size === 0) return {};
   if (!file.type.startsWith("image/")) {
@@ -121,7 +123,8 @@ async function encodeImage(
     // Apply the phone's rotation first, then crop to the card (best-effort,
     // see lib/card-crop.ts), then shrink.
     const oriented = await sharp(buffer).rotate().toBuffer();
-    const cropped = await cropToCard(oriented);
+    // The crop model looks for a card or slab, so only cards are cropped.
+    const cropped = kind === "card" ? await cropToCard(oriented) : oriented;
 
     // Two sizes: a ~640px photo for the detail page / zoom, and a ~360px
     // thumbnail (roughly 15-25KB) for the card grid, which shows each card
@@ -169,13 +172,51 @@ export interface CardScanResult {
   error?: string;
 }
 
+const OTHER_KIND_PROMPTS: Record<Exclude<ItemKind, "card">, string> = {
+  book: `Look at this photo of a book (cover, spine or title page).
+
+Extract these fields and reply with ONLY a JSON object, no markdown fences, no extra text:
+{
+  "name": the book's title as printed, e.g. "Harry Potter and the Philosopher's Stone",
+  "category": the author's name, or null if not shown,
+  "series": the edition, printing or publication year if shown, e.g. "First edition, 1997", or null,
+  "cardNumber": the ISBN if clearly legible, digits only, or null. Never guess or invent digits
+}
+
+If you cannot identify the book at all, reply with {"error": "Could not identify the book in this photo."}`,
+  bag: `Look at this photo of a handbag or bag.
+
+Extract these fields and reply with ONLY a JSON object, no markdown fences, no extra text:
+{
+  "name": short listing-style name, e.g. "Louis Vuitton Speedy 30 Monogram" (brand, model and material/colour when visible),
+  "category": the brand, e.g. "Louis Vuitton", "Hermès", "Chanel", or null if unsure,
+  "series": the model name, e.g. "Speedy 30", or null if unsure,
+  "cardNumber": a serial number or date code only if clearly legible in the photo, or null. Never guess or invent characters
+}
+
+Judge the brand from visible logos, hardware and patterns; do not guess a brand you cannot see evidence of.
+If you cannot identify the item at all, reply with {"error": "Could not identify the bag in this photo."}`,
+  other: `Look at this photo of a collectible item.
+
+Extract these fields and reply with ONLY a JSON object, no markdown fences, no extra text:
+{
+  "name": short listing-style name for the item, e.g. "Rolex Submariner 126610LN" or "LEGO Star Wars Millennium Falcon 75192",
+  "category": the brand or maker, or null if unsure,
+  "series": the model, edition or line, or null if unsure,
+  "cardNumber": a model, reference or serial number only if clearly legible, or null. Never guess or invent characters
+}
+
+If you cannot identify the item at all, reply with {"error": "Could not identify the item in this photo."}`,
+};
+
 export async function analyzeCardPhoto(
   formData: FormData
 ): Promise<CardScanResult> {
   const file = formData.get("image");
+  const kind = toItemKind(formData.get("kind"));
 
   if (!(file instanceof File) || file.size === 0) {
-    return { error: "Select a photo of the card first." };
+    return { error: `Select a photo of the ${itemNoun(kind)} first.` };
   }
   if (!SUPPORTED_SCAN_TYPES.has(file.type)) {
     return {
@@ -235,7 +276,7 @@ export async function analyzeCardPhoto(
             },
             {
               type: "text",
-              text: `Look at this photo of a collectible/trading card (it may be a raw card or a graded slab, e.g. PSA/BGS/CGC).
+              text: kind !== "card" ? OTHER_KIND_PROMPTS[kind] : `Look at this photo of a collectible/trading card (it may be a raw card or a graded slab, e.g. PSA/BGS/CGC).
 
 Extract these fields and reply with ONLY a JSON object, no markdown fences, no extra text:
 {
@@ -264,6 +305,15 @@ If you cannot identify the card at all, reply with {"error": "Could not identify
 
     if (parsed.error) {
       return { error: String(parsed.error) };
+    }
+
+    if (kind !== "card") {
+      return {
+        name: parsed.name ?? undefined,
+        category: parsed.category ?? undefined,
+        series: parsed.series ?? undefined,
+        cardNumber: parsed.cardNumber ?? undefined,
+      };
     }
 
     const grade =
@@ -343,6 +393,8 @@ export async function purchaseCard(
 ): Promise<FormState> {
   const userId = await requirePageUserId();
   const short = (field: string) => textField(formData, field)?.slice(0, MAX_TEXT_LENGTH);
+  const kind = toItemKind(formData.get("kind"));
+  const graded = KIND_INFO[kind].graded;
   const name = short("name");
   // Optional: a card with no price entered is treated as costing nothing.
   const purchasePrice = numberField(formData, "purchasePrice") ?? 0;
@@ -351,8 +403,9 @@ export async function purchaseCard(
   const series = short("series");
   const cardNumber = short("cardNumber");
   const grade = short("grade");
-  const gradingCompany = short("gradingCompany");
-  const certNumber = short("certNumber");
+  // Grading company and cert number only exist for cards.
+  const gradingCompany = graded ? short("gradingCompany") : undefined;
+  const certNumber = graded ? short("certNumber") : undefined;
   const rawQuantity = numberField(formData, "quantity");
   const quantity =
     rawQuantity !== undefined && Number.isInteger(rawQuantity) && rawQuantity >= 1 && rawQuantity <= 100_000
@@ -362,14 +415,15 @@ export async function purchaseCard(
   const imageFile = formData.get("image");
 
   if (!name) {
-    return { error: "Card name is required." };
+    return { error: `${KIND_INFO[kind].nameLabel} is required.` };
   }
   if (purchasePrice < 0 || purchasePrice > MAX_AMOUNT) {
     return { error: "Enter a valid purchase price." };
   }
 
   const { url: imageUrl, thumbUrl, error: imageError } = await encodeImage(
-    imageFile instanceof File ? imageFile : null
+    imageFile instanceof File ? imageFile : null,
+    kind
   );
   if (imageError) {
     return { error: imageError };
@@ -378,6 +432,7 @@ export async function purchaseCard(
   const id = randomUUID();
   const card: Card = {
     id,
+    kind,
     name,
     purchasePrice,
     purchaseDate,
@@ -409,7 +464,7 @@ export async function purchaseCard(
   }
   if (result === "card-limit-reached") {
     return {
-      error: `Free accounts can add up to ${FREE_CARDS_PER_COLLECTION} cards per collection. Subscribe to add more.`,
+      error: `Free accounts can add up to ${FREE_CARDS_PER_COLLECTION} items per collection. Subscribe to add more.`,
       upgrade: true,
     };
   }
@@ -421,7 +476,7 @@ export async function purchaseCard(
     try {
       const investment = await getInvestment(userId, collectionId);
       const worth = await ebayWorth(
-        buildEbayQuery(name, gradingCompany, grade),
+        buildEbayQuery(name, gradingCompany, grade, kind, category),
         investment?.currency ?? "SGD"
       );
       if (typeof worth === "number") await updateCardEstimatedValue(userId, id, worth);
@@ -451,7 +506,7 @@ export async function updateCardPurchasePriceAction(
 
   const result = await updateCardPurchasePrice(userId, cardId, amount);
   if (result === "not-found") {
-    return { error: "Card not found." };
+    return { error: "Item not found." };
   }
   if (result === "locked") {
     return { error: "This card has been sold, so its prices are locked." };
@@ -466,13 +521,13 @@ export async function updateCardPurchasePriceAction(
 export async function refreshEstimatedWorth(cardId: string): Promise<FormState> {
   const userId = await requirePageUserId();
   const card = await getCardById(userId, cardId);
-  if (!card) return { error: "Card not found." };
+  if (!card) return { error: "Item not found." };
 
   const investment = card.collectionId
     ? await getInvestment(userId, card.collectionId)
     : null;
   const worth = await ebayWorth(
-    buildEbayQuery(card.name, card.gradingCompany, card.grade),
+    buildEbayQuery(card.name, card.gradingCompany, card.grade, card.kind, card.category),
     investment?.currency ?? "SGD"
   );
   if (worth === "error") {
@@ -501,7 +556,7 @@ export async function refreshInventoryWorth(collectionId: string): Promise<FormS
   const queue = [...stock];
   const worker = async () => {
     for (let card = queue.shift(); card; card = queue.shift()) {
-      const worth = await ebayWorth(buildEbayQuery(card.name, card.gradingCompany, card.grade), currency);
+      const worth = await ebayWorth(buildEbayQuery(card.name, card.gradingCompany, card.grade, card.kind, card.category), currency);
       if (worth === "error") {
         failed++;
         continue;
@@ -870,8 +925,17 @@ function median(values: number[]): number {
 function buildEbayQuery(
   name: string,
   gradingCompany?: string | null,
-  grade?: string | null
+  grade?: string | null,
+  kind: ItemKind = "card",
+  category?: string | null
 ): string {
+  if (kind !== "card") {
+    // Brand/author helps find the right listings; "grade" here is a condition
+    // like "Excellent", which would only narrow the search to nothing.
+    const brand =
+      category && !name.toLowerCase().includes(category.toLowerCase()) ? category : undefined;
+    return [brand, name].filter(Boolean).join(" ");
+  }
   return [name, gradingCompany, grade && grade !== "0" ? grade : undefined]
     .filter(Boolean)
     .join(" ");
@@ -931,25 +995,28 @@ export async function checkEbayPrice(cardId: string): Promise<EbayPriceEstimate>
   const userId = await requirePageUserId();
   const card = await getCardById(userId, cardId);
   if (!card) {
-    return { listings: [], error: "Card not found." };
+    return { listings: [], error: "Item not found." };
   }
 
-  const query = buildEbayQuery(card.name, card.gradingCompany, card.grade);
+  const query = buildEbayQuery(card.name, card.gradingCompany, card.grade, card.kind, card.category);
   return estimateEbayPrice(query);
 }
 
 export async function checkEbayPriceForQuery(
   name: string,
   gradingCompany?: string,
-  grade?: string
+  grade?: string,
+  rawKind?: string,
+  category?: string
 ): Promise<EbayPriceEstimate> {
   await requirePageUserId();
+  const kind = toItemKind(rawKind);
 
   if (!name.trim()) {
-    return { listings: [], error: "Enter a card name first." };
+    return { listings: [], error: `Enter the ${KIND_INFO[kind].nameLabel.toLowerCase()} first.` };
   }
 
-  const query = buildEbayQuery(name, gradingCompany, grade);
+  const query = buildEbayQuery(name, gradingCompany, grade, kind, category);
   return estimateEbayPrice(query);
 }
 
@@ -978,7 +1045,7 @@ export async function sellCard(
 
   const card = await getCardById(userId, cardId);
   if (!card) {
-    return { error: "Card not found." };
+    return { error: "Item not found." };
   }
   if (card.status === "sold") {
     return { error: "This card has already been sold." };

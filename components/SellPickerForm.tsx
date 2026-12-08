@@ -24,7 +24,7 @@ export default function SellPickerForm({
     <form action={formAction} className="space-y-5">
       <div>
         <label htmlFor="cardId" className="label-field">
-          Card *
+          Item *
         </label>
         <select
           id="cardId"
@@ -35,7 +35,7 @@ export default function SellPickerForm({
           className="input-field"
         >
           <option value="" disabled>
-            Select Card
+            Select an item
           </option>
           {cards.map((card) => (
             <option key={card.id} value={card.id}>

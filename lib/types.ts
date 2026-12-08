@@ -1,3 +1,5 @@
+import type { ItemKind } from "./item-kinds";
+
 export type CardStatus = "available" | "sold";
 
 export interface Sale {
@@ -11,6 +13,8 @@ export interface Sale {
 
 export interface Card {
   id: string;
+  // card, book, bag or other (lib/item-kinds.ts)
+  kind: ItemKind;
   name: string;
   purchasePrice: number;
   estimatedValue?: number;

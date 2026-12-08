@@ -19,15 +19,21 @@ import {
 } from "@/lib/call-action";
 import { formatMoney, formatDate, todayIso } from "@/lib/format";
 import { MAX_PICKED_BYTES, shrinkPhoto } from "@/lib/shrink-image";
+import { ITEM_KINDS, KIND_INFO, itemNoun, type ItemKind } from "@/lib/item-kinds";
 import SubmitButton from "./SubmitButton";
 import CardImage from "./CardImage";
 
 export default function PurchaseForm({
   collectionId,
+  initialKind = "card",
 }: {
   collectionId: string;
+  initialKind?: ItemKind;
 }) {
   const { getToken } = useAuth();
+  const [kind, setKind] = useState<ItemKind>(initialKind);
+  const info = KIND_INFO[kind];
+  const noun = itemNoun(kind);
   const [state, formAction] = useActionState(
     async (prev: FormState, formData: FormData): Promise<FormState> => {
       const image = formData.get("image");
@@ -43,13 +49,13 @@ export default function PurchaseForm({
         if (isStaleDeploymentError(err)) {
           // Reloading would wipe what they typed, so let them choose when.
           return {
-            error: "Vaulted Intl was just updated. Please reload the page, then add the card again.",
+            error: "Vaulted Intl was just updated. Please reload the page, then add it again.",
           };
         }
         reportActionError(err, "purchaseCard");
         const detail = err instanceof Error ? err.message.slice(0, 60) : "unknown";
         return {
-          error: `Couldn't save the card -- check your connection and tap Add Card again. (save: ${detail})`,
+          error: `Couldn't save -- check your connection and tap Add again. (save: ${detail})`,
         };
       }
     },
@@ -84,7 +90,9 @@ export default function PurchaseForm({
       const result = await checkEbayPriceForQuery(
         name,
         gradingCompanyRef.current?.value,
-        gradeRef.current?.value
+        gradeRef.current?.value,
+        kind,
+        categoryRef.current?.value
       );
       setEbayResult(result);
     });
@@ -113,7 +121,7 @@ export default function PurchaseForm({
         if (prev) URL.revokeObjectURL(prev);
         return null;
       });
-      setScanError("That file is too large to be a card photo. Please pick a smaller one.");
+      setScanError("That file is too large to be a photo. Please pick a smaller one.");
       return;
     }
 
@@ -161,7 +169,7 @@ export default function PurchaseForm({
     autoFilledRef.current.clear();
 
     startScan(async () => {
-      const result = await scanCardPhoto(getToken, file);
+      const result = await scanCardPhoto(getToken, file, kind);
 
       if (result.error) {
         setScanError(result.code ? `${result.error} (scan ${result.code})` : result.error);
@@ -185,7 +193,29 @@ export default function PurchaseForm({
   return (
     <form action={formAction} className="space-y-5">
       <input type="hidden" name="collectionId" value={collectionId} />
+      <input type="hidden" name="kind" value={kind} />
       <fieldset className="min-w-0 space-y-4">
+        <div>
+          <span className="label-field">What are you adding?</span>
+          <div role="radiogroup" aria-label="Item type" className="mt-1 grid grid-cols-4 gap-2">
+            {ITEM_KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={kind === k}
+                onClick={() => {
+                  setKind(k);
+                  setEbayResult(null);
+                }}
+                className={`${kind === k ? "pill-active" : "pill"} px-2 text-center`}
+              >
+                {KIND_INFO[k].label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div>
           <span className="label-field">
             Photo
@@ -214,7 +244,7 @@ export default function PurchaseForm({
             <div className="mt-2">
               <CardImage
                 src={previewUrl}
-                alt="Selected card photo"
+                alt={`Selected ${noun} photo`}
                 className="h-24 w-20 rounded-xl"
               />
             </div>
@@ -238,7 +268,7 @@ export default function PurchaseForm({
 
         <div>
           <label htmlFor="name" className="label-field">
-            Card Name *
+            {info.nameLabel} *
           </label>
           <input
             ref={nameRef}
@@ -246,7 +276,7 @@ export default function PurchaseForm({
             name="name"
             type="text"
             required
-            placeholder="Scan a photo or type the card name"
+            placeholder={info.namePlaceholder}
             className="input-field"
           />
         </div>
@@ -349,27 +379,27 @@ export default function PurchaseForm({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="category" className="label-field">
-                Category
+                {info.category.label}
               </label>
               <input
                 ref={categoryRef}
                 id="category"
                 name="category"
                 type="text"
-                placeholder="e.g. One Piece"
+                placeholder={info.category.placeholder}
                 className="input-field"
               />
             </div>
             <div>
               <label htmlFor="series" className="label-field">
-                Set / Series
+                {info.series.label}
               </label>
               <input
                 ref={seriesRef}
                 id="series"
                 name="series"
                 type="text"
-                placeholder="e.g. Romance Dawn"
+                placeholder={info.series.placeholder}
                 className="input-field"
               />
             </div>
@@ -377,32 +407,33 @@ export default function PurchaseForm({
 
           <div>
             <label htmlFor="cardNumber" className="label-field">
-              Card Number
+              {info.cardNumber.label}
             </label>
             <input
               ref={cardNumberRef}
               id="cardNumber"
               name="cardNumber"
               type="text"
-              placeholder="4/102"
+              placeholder={info.cardNumber.placeholder}
               className="input-field"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className={info.graded ? "grid grid-cols-2 gap-4" : ""}>
             <div>
               <label htmlFor="grade" className="label-field">
-                Grade
+                {info.grade.label}
               </label>
               <input
                 ref={gradeRef}
                 id="grade"
                 name="grade"
                 type="text"
-                placeholder="0 if ungraded"
+                placeholder={info.grade.placeholder}
                 className="input-field"
               />
             </div>
+            {info.graded && (
             <div>
               <label htmlFor="gradingCompany" className="label-field">
                 Grading Company
@@ -416,8 +447,10 @@ export default function PurchaseForm({
                 className="input-field"
               />
             </div>
+            )}
           </div>
 
+          {info.graded && (
           <div>
             <label htmlFor="certNumber" className="label-field">
               Cert / Serial # (PSA)
@@ -431,6 +464,7 @@ export default function PurchaseForm({
               className="input-field"
             />
           </div>
+          )}
 
           <div>
             <label htmlFor="notes" className="label-field">
@@ -460,7 +494,7 @@ export default function PurchaseForm({
         </p>
       )}
 
-      <SubmitButton className="w-full">Add Card</SubmitButton>
+      <SubmitButton className="w-full">Add {kind === "other" ? "Item" : info.label}</SubmitButton>
     </form>
   );
 }

@@ -19,7 +19,7 @@ export default async function SalesPage() {
 
       {availableCards.length === 0 ? (
         <div className="surface-dashed p-8">
-          <p>No cards available to sell.</p>
+          <p>Nothing in stock to sell.</p>
         </div>
       ) : (
         <div className="surface p-5">

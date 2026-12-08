@@ -113,3 +113,8 @@ CREATE TABLE IF NOT EXISTS account_deletions (
   had_subscription BOOLEAN NOT NULL DEFAULT false,
   deleted_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- What kind of collectible each item is: card, book, bag or other (see
+-- lib/item-kinds.ts). Everything added before this existed is a card.
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'card';
+CREATE INDEX IF NOT EXISTS cards_collection_kind_idx ON cards (collection_id, kind);

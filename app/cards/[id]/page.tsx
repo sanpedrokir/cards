@@ -12,6 +12,7 @@ import EditableAmount from "@/components/EditableAmount";
 import EstimatedWorth from "@/components/EstimatedWorth";
 import CardImage from "@/components/CardImage";
 import { updateCardPurchasePriceAction } from "@/lib/actions";
+import { KIND_INFO } from "@/lib/item-kinds";
 
 export default async function CardDetailPage({
   params,
@@ -33,13 +34,19 @@ export default async function CardDetailPage({
   const currency = investment?.currency ?? "SGD";
   const profit = card.sale ? cardProfit(card) : null;
 
+  const info = KIND_INFO[card.kind];
   const details: Array<[string, string | undefined]> = [
-    ["Category", card.category],
-    ["Set / Series", card.series],
-    ["Card Number", card.cardNumber],
-    ["Grade", card.grade],
-    ["Grading Company", card.gradingCompany],
-    ["Cert / Serial # (PSA)", card.certNumber],
+    ["Type", info.label],
+    [info.category.label, card.category],
+    [info.series.label, card.series],
+    [info.cardNumber.label, card.cardNumber],
+    [info.grade.label, card.grade],
+    ...(info.graded
+      ? ([
+          ["Grading Company", card.gradingCompany],
+          ["Cert / Serial # (PSA)", card.certNumber],
+        ] as Array<[string, string | undefined]>)
+      : []),
   ];
 
   return (

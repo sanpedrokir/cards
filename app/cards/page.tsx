@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { getInvestment, getCardsPage, getInventoryEstimatedAt } from "@/lib/store";
+import { getInvestment, getCardsPage, getInventoryEstimatedAt, getKindsInCollection } from "@/lib/store";
+import { isItemKind } from "@/lib/item-kinds";
 import { withActiveCollection } from "@/lib/collections";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
 import CardTile from "@/components/CardTile";
@@ -31,9 +32,10 @@ function pageNumbers(current: number, total: number): Array<number | "…"> {
 export default async function CardsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ status?: string; kind?: string; q?: string; page?: string }>;
 }) {
-  const { status = "all", q = "", page: pageParam } = await searchParams;
+  const { status = "all", kind: kindParam, q = "", page: pageParam } = await searchParams;
+  const kind = isItemKind(kindParam) ? kindParam : "all";
   const userId = await requirePageUserId();
   const page = Math.max(1, Number(pageParam) || 1);
   const query = q.trim().toLowerCase();
@@ -41,12 +43,13 @@ export default async function CardsPage({
   const {
     collections,
     active,
-    data: [investment, { cards, totalCount }, estimatedAt],
+    data: [investment, { cards, totalCount }, estimatedAt, kinds],
   } = await withActiveCollection(userId, (id) =>
     Promise.all([
       getInvestment(userId, id),
-      getCardsPage(userId, id, { status, query, page, pageSize: PAGE_SIZE }),
+      getCardsPage(userId, id, { status, kind, query, page, pageSize: PAGE_SIZE }),
       getInventoryEstimatedAt(userId, id),
+      getKindsInCollection(userId, id),
     ])
   );
   const currency = investment?.currency ?? "SGD";
@@ -56,6 +59,7 @@ export default async function CardsPage({
   if (page > pageCount && totalCount > 0) {
     const params = new URLSearchParams();
     if (status !== "all") params.set("status", status);
+    if (kind !== "all") params.set("kind", kind);
     if (q) params.set("q", q);
     if (pageCount > 1) params.set("page", String(pageCount));
     const qs = params.toString();
@@ -67,6 +71,7 @@ export default async function CardsPage({
   function pageHref(p: number) {
     const params = new URLSearchParams();
     if (status !== "all") params.set("status", status);
+    if (kind !== "all") params.set("kind", kind);
     if (q) params.set("q", q);
     if (p > 1) params.set("page", String(p));
     const qs = params.toString();
@@ -79,16 +84,22 @@ export default async function CardsPage({
       <div className="flex items-center justify-between">
         <h1 className="page-title">My Vault</h1>
         <Link href="/cards/new" prefetch={true} className="btn-primary-sm">
-          <span className="text-base leading-none">+</span> Add Card
+          <span className="text-base leading-none">+</span> Add Item
         </Link>
       </div>
 
       <RefreshWorthButton collectionId={active.id} updatedAt={estimatedAt} />
 
-      <CardFilterBar defaultQuery={q} defaultStatus={status} />
+      <CardFilterBar
+        defaultQuery={q}
+        defaultStatus={status}
+        defaultKind={kind}
+        // Only offer a type filter once the collection holds more than one kind.
+        kinds={kinds.length > 1 || kind !== "all" ? kinds : []}
+      />
 
       {cards.length === 0 ? (
-        <p className="surface-dashed p-8">No cards found.</p>
+        <p className="surface-dashed p-8">Nothing found.</p>
       ) : (
         <>
           <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 md:grid-cols-5 lg:grid-cols-6">
@@ -100,7 +111,7 @@ export default async function CardsPage({
           <nav aria-label="Pagination" className="space-y-2 pt-2">
             <p className="text-center text-xs text-slate-500 dark:text-slate-400">
               Showing {firstShown}–{lastShown} of {totalCount}{" "}
-              {totalCount === 1 ? "card" : "cards"}
+              {totalCount === 1 ? "item" : "items"}
             </p>
             {pageCount > 1 && (
               <div className="flex items-center justify-center gap-1">

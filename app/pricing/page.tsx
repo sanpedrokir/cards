@@ -29,9 +29,9 @@ export default async function PricingPage() {
 
       <div className="surface mt-6 p-5">
         <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
-          <li>Track card purchases, sales and profit</li>
+          <li>Track purchases, sales and profit for cards, books, bags and more</li>
           <li>
-            Unlimited cards (free accounts: up to {FREE_CARDS_PER_COLLECTION} per collection)
+            Unlimited items (free accounts: up to {FREE_CARDS_PER_COLLECTION} per collection)
           </li>
           <li>Unlimited collections (free accounts: up to {FREE_COLLECTION_LIMIT})</li>
         </ul>
