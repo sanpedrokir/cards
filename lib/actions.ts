@@ -906,10 +906,10 @@ export async function sellCard(
   const notes = textField(formData, "notes")?.slice(0, MAX_TEXT_LENGTH);
 
   if (!cardId) {
-    return { error: "Missing card reference." };
+    return { error: "Please select an item to sell." };
   }
   if (salePrice === undefined || salePrice < 0 || salePrice > MAX_AMOUNT) {
-    return { error: "Enter a valid sales amount." };
+    return { error: "Please enter the sale amount." };
   }
   if (fees !== undefined && (fees < 0 || fees > MAX_AMOUNT)) {
     return { error: "Enter valid fees (zero or more)." };

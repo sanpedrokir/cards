@@ -66,7 +66,7 @@ export default function EditableAmount({
 
   if (editing) {
     return (
-      <form ref={formRef} action={formAction} className="inline-flex flex-wrap items-center justify-end gap-1">
+      <form ref={formRef} action={formAction} noValidate className="inline-flex flex-wrap items-center justify-end gap-1">
         {Object.entries(hiddenFields).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}

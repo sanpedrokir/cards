@@ -20,7 +20,7 @@ export default function SellPickerForm({
   const selectedCard = cards.find((c) => c.id === selectedCardId);
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} noValidate className="space-y-5">
       <div>
         <label htmlFor="cardId" className="label-field">
           Item *

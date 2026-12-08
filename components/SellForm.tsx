@@ -28,7 +28,7 @@ export default function SellForm({
   const profit = hasPrice ? parsedPrice - purchasePrice - parsedFees : null;
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} noValidate className="space-y-5">
       <input type="hidden" name="cardId" value={cardId} />
 
       <div className="notice-neutral">

@@ -292,7 +292,7 @@ function CollectionRow({
       <IconPicker collection={collection} index={index} />
       <div className="min-w-0 flex-1 space-y-2">
       {editing ? (
-        <form action={handleRename} className="flex items-center gap-2">
+        <form action={handleRename} noValidate className="flex items-center gap-2">
           <input type="hidden" name="collectionId" value={collection.id} />
           <input
             name="name"

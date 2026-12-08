@@ -185,7 +185,7 @@ export default function PurchaseForm({
   }
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} noValidate className="space-y-5">
       <input type="hidden" name="collectionId" value={collectionId} />
       <input type="hidden" name="categoryId" value={category?.id ?? ""} />
       <input type="hidden" name="kind" value={kind} />
