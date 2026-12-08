@@ -163,7 +163,9 @@ function CloseIcon() {
 
 function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number | null }) {
   const [state, formAction] = useActionState(createCollectionAction, initialFormState);
-  const [kind, setKind] = useState<"card" | "other">("card");
+  // No default: the user must choose a type (checked in-app, not by the browser).
+  const [kind, setKind] = useState<"card" | "other" | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
 
   if (atLimit) {
     return (
@@ -183,12 +185,29 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
   }
 
   return (
-    <form action={formAction} className="surface space-y-2 p-3">
+    <form
+      action={formAction}
+      noValidate
+      onSubmit={(e) => {
+        const name = (e.currentTarget.elements.namedItem("name") as HTMLInputElement).value.trim();
+        if (!kind) {
+          e.preventDefault();
+          setLocalError("Please choose a type: Cards or Others.");
+        } else if (!name) {
+          e.preventDefault();
+          setLocalError("Please enter a name for the inventory.");
+        } else {
+          setLocalError(null);
+        }
+      }}
+      className="surface space-y-3 p-3"
+    >
       <label htmlFor="new-collection-name" className="label-field">
         New inventory
       </label>
-      <input type="hidden" name="kind" value={kind} />
-      <div role="radiogroup" aria-label="Inventory type" className="flex flex-wrap gap-2">
+      <input type="hidden" name="kind" value={kind ?? ""} />
+      <p className="text-xs text-slate-500 dark:text-slate-400">Choose a type *</p>
+      <div role="radiogroup" aria-label="Inventory type" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {([
           ["card", "Cards"],
           ["other", "Others (e.g. Comics, Collectibles)"],
@@ -198,9 +217,24 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
             type="button"
             role="radio"
             aria-checked={kind === value}
-            onClick={() => setKind(value)}
-            className={kind === value ? "pill-active" : "pill"}
+            onClick={() => {
+              setKind(value);
+              setLocalError(null);
+            }}
+            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-colors ${
+              kind === value
+                ? "border-emerald-400 bg-emerald-400/10 text-slate-900 dark:text-white"
+                : "border-slate-300 text-slate-600 hover:border-slate-400 dark:border-white/15 dark:text-slate-300"
+            }`}
           >
+            <span
+              aria-hidden="true"
+              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+                kind === value ? "border-emerald-400" : "border-slate-400 dark:border-slate-500"
+              }`}
+            >
+              {kind === value && <span className="h-2 w-2 rounded-full bg-emerald-400" />}
+            </span>
             {label}
           </button>
         ))}
@@ -210,14 +244,16 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
           id="new-collection-name"
           name="name"
           type="text"
-          required
           maxLength={40}
-          placeholder={kind === "card" ? "e.g. Pokemon, One Piece" : "e.g. Comic books, Figures"}
+          onChange={() => setLocalError(null)}
+          placeholder={kind === "other" ? "e.g. Comic books, Figures" : "e.g. Pokemon, One Piece"}
           className="input-field mt-0 py-2"
         />
         <SubmitButton small>Add</SubmitButton>
       </div>
-      {state?.error && <p className="notice-error">{state.error}</p>}
+      {(localError ?? state?.error) && (
+        <p className="notice-error">{localError ?? state?.error}</p>
+      )}
     </form>
   );
 }
