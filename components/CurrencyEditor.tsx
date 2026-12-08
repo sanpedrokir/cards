@@ -49,7 +49,7 @@ export default function CurrencyEditor({
           setPending(e.target.value === currency ? null : e.target.value);
         }}
         disabled={isSaving}
-        className="-ml-1 rounded-lg bg-transparent py-0 pl-1 pr-1 text-sm font-bold text-white focus:outline-none disabled:opacity-60 [&>option]:text-slate-900"
+        className="-ml-1 rounded-lg bg-transparent py-0 pl-1 pr-1 text-sm font-bold text-white focus:outline-none disabled:opacity-60 [&>option]:bg-slate-800 [&>option]:text-white"
       >
         {CURRENCIES.map((c) => (
           <option key={c} value={c}>

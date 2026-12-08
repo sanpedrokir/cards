@@ -26,14 +26,11 @@ export default function DashboardHero({
   name,
   totals,
   currency,
-  worthPill,
   currencyPill,
 }: {
   name: string;
   totals: Totals;
   currency: string;
-  // Interactive (runs the eBay refresh), so the page supplies it.
-  worthPill: React.ReactNode;
   // Interactive (switches the collection's currency), so the page supplies it.
   currencyPill: React.ReactNode;
 }) {
@@ -71,20 +68,8 @@ export default function DashboardHero({
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <Pill label="Total Sales" value={formatMoney(totals.totalSales, currency)} />
-          <Pill label="Price paid" value={formatMoney(totals.totalCost, currency)} />
-          <Pill
-            label={
-              totals.lossCount === 1 ? "Losses (1 sale)" : `Losses (${totals.lossCount} sales)`
-            }
-            value={
-              totals.totalLosses > 0
-                ? `−${formatMoney(totals.totalLosses, currency)}`
-                : formatMoney(0, currency)
-            }
-            valueClassName={totals.totalLosses > 0 ? "text-rose-300" : "text-white"}
-          />
-          <div className={PILL}>{worthPill}</div>
+          <Pill label="Revenue" value={formatMoney(totals.totalSales, currency)} />
+          <Pill label="Cost" value={formatMoney(totals.totalCost, currency)} />
           <div className={PILL}>{currencyPill}</div>
         </div>
       </div>

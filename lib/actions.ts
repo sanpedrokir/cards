@@ -18,7 +18,6 @@ import {
   resolveCollectionId,
 } from "./collections";
 import { getStripe, getAppUrl } from "./stripe";
-import { searchEbayActiveListings, type EbayListing } from "./ebay";
 import { getExchangeRate } from "./exchange-rates";
 import { cropToCard } from "./card-crop";
 import { toItemKind, type ItemKind, itemNoun, KIND_INFO } from "./item-kinds";
@@ -482,22 +481,6 @@ export async function purchaseCard(
     };
   }
 
-  // The eBay lookup is slow (OAuth + search + exchange rate), so it runs after
-  // the response instead of holding up the redirect. Best effort: a card with
-  // no comparable listing just has no worth.
-  after(async () => {
-    try {
-      const investment = await getInvestment(userId, collectionId);
-      const worth = await ebayWorth(
-        buildEbayQuery(name, gradingCompany, grade, kind, category),
-        investment?.currency ?? "SGD"
-      );
-      if (typeof worth === "number") await updateCardEstimatedValue(userId, id, worth);
-    } catch (err) {
-      console.error("Estimated worth lookup failed:", err);
-    }
-  });
-
   revalidateCardPaths();
   redirect(`/cards/${id}`);
 }
@@ -527,68 +510,6 @@ export async function updateCardPurchasePriceAction(
 
   revalidateCardPaths(cardId);
   return {};
-}
-
-// Refreshes a card's estimated worth from eBay. With no comparable listing the
-// card has no worth, so any earlier estimate is cleared.
-export async function refreshEstimatedWorth(cardId: string): Promise<FormState> {
-  const userId = await requirePageUserId();
-  const card = await getCardById(userId, cardId);
-  if (!card) return { error: "Item not found." };
-
-  const investment = card.collectionId
-    ? await getInvestment(userId, card.collectionId)
-    : null;
-  const worth = await ebayWorth(
-    buildEbayQuery(card.name, card.gradingCompany, card.grade, card.kind, card.category),
-    investment?.currency ?? "SGD"
-  );
-  if (worth === "error") {
-    return { error: "Couldn't reach eBay. Please try again later." };
-  }
-
-  await updateCardEstimatedValue(userId, cardId, worth);
-  revalidateCardPaths(cardId);
-  if (worth === null) return { error: NO_EBAY_PRICING };
-  return {};
-}
-
-// Refreshes the eBay estimated worth of every in-stock card in a collection
-// (a few at a time, capped so one click can't run past the function timeout).
-export async function refreshInventoryWorth(collectionId: string): Promise<FormState> {
-  const userId = await requirePageUserId();
-  const id = await resolveCollectionId(userId, collectionId);
-  const [cards, investment] = await Promise.all([getCards(userId, id), getInvestment(userId, id)]);
-  const currency = investment?.currency ?? "SGD";
-  const stock = cards.filter((c) => c.status === "available").slice(0, MAX_WORTH_REFRESH);
-  if (stock.length === 0) return { message: "No cards in stock to check." };
-
-  let priced = 0;
-  let noPricing = 0;
-  let failed = 0;
-  const queue = [...stock];
-  const worker = async () => {
-    for (let card = queue.shift(); card; card = queue.shift()) {
-      const worth = await ebayWorth(buildEbayQuery(card.name, card.gradingCompany, card.grade, card.kind, card.category), currency);
-      if (worth === "error") {
-        failed++;
-        continue;
-      }
-      await updateCardEstimatedValue(userId, card.id, worth);
-      if (worth === null) noPricing++;
-      else priced++;
-    }
-  };
-  await Promise.all(Array.from({ length: WORTH_CONCURRENCY }, worker));
-
-  revalidateCardPaths();
-  if (priced === 0 && failed > 0) {
-    return { error: "Couldn't reach eBay. Please try again later." };
-  }
-  const parts = [`${priced} ${priced === 1 ? "card" : "cards"} re-priced from eBay`];
-  if (noPricing) parts.push(`${noPricing} had no comparable pricing`);
-  if (failed) parts.push(`${failed} couldn't be checked`);
-  return { message: parts.join(" · ") };
 }
 
 export async function deleteCardAction(cardId: string): Promise<void> {
@@ -916,94 +837,6 @@ export async function toggleSubscriptionGate(): Promise<void> {
   revalidatePath("/admin");
 }
 
-const EBAY_UNREACHABLE = "Couldn't reach eBay. Please try again later.";
-
-export interface EbayPriceEstimate {
-  recommendedPrice?: number;
-  // Median asking price of the listings, before the selling discount.
-  medianPrice?: number;
-  currency?: string;
-  listings: EbayListing[];
-  error?: string;
-}
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[mid - 1] + sorted[mid]) / 2
-    : sorted[mid];
-}
-
-function buildEbayQuery(
-  name: string,
-  gradingCompany?: string | null,
-  grade?: string | null,
-  kind: ItemKind = "card",
-  category?: string | null
-): string {
-  if (kind !== "card") {
-    // Brand/author helps find the right listings; "grade" here is a condition
-    // like "Excellent", which would only narrow the search to nothing.
-    const brand =
-      category && !name.toLowerCase().includes(category.toLowerCase()) ? category : undefined;
-    return [brand, name].filter(Boolean).join(" ");
-  }
-  return [name, gradingCompany, grade && grade !== "0" ? grade : undefined]
-    .filter(Boolean)
-    .join(" ");
-}
-
-async function estimateEbayPrice(query: string): Promise<EbayPriceEstimate> {
-  try {
-    const listings = await searchEbayActiveListings(query);
-    if (listings.length === 0) {
-      return { listings: [], error: NO_EBAY_PRICING };
-    }
-
-    const prices = listings.map((l) => l.price).filter((p) => p > 0);
-    if (prices.length === 0) {
-      return { listings, currency: listings[0].currency };
-    }
-
-    const med = median(prices);
-    // Asking prices run higher than what items typically sell for;
-    // suggest listing a bit below the median ask to be competitive.
-    const recommendedPrice = Math.round(med * 0.9 * 100) / 100;
-
-    return {
-      listings,
-      recommendedPrice,
-      medianPrice: Math.round(med * 100) / 100,
-      currency: listings[0].currency,
-    };
-  } catch (err) {
-    console.error("eBay price estimate failed:", err);
-    return { listings: [], error: EBAY_UNREACHABLE };
-  }
-}
-
-const NO_EBAY_PRICING = "No comparable pricing from eBay.";
-
-// Median asking price of similar active eBay listings, converted from eBay's
-// currency into `currency`. null: nothing comparable. "error": eBay or the
-// exchange rate couldn't be reached.
-async function ebayWorth(query: string, currency: string): Promise<number | null | "error"> {
-  const estimate = await estimateEbayPrice(query);
-  if (estimate.medianPrice === undefined || !estimate.currency) {
-    return estimate.error === EBAY_UNREACHABLE ? "error" : null;
-  }
-  let value = estimate.medianPrice;
-  if (estimate.currency !== currency) {
-    try {
-      value *= await getExchangeRate(estimate.currency, currency);
-    } catch {
-      return "error";
-    }
-  }
-  return Math.round(value * 100) / 100;
-}
-
 function categoryNameError(name: string | undefined): string | null {
   if (!name) return "Enter a category name.";
   if (name.length > MAX_CATEGORY_NAME_LENGTH) {
@@ -1029,35 +862,6 @@ export async function addCategoryAction(
   }
   revalidatePath("/cards/new");
   return { category: result.category };
-}
-
-export async function checkEbayPrice(cardId: string): Promise<EbayPriceEstimate> {
-  const userId = await requirePageUserId();
-  const card = await getCardById(userId, cardId);
-  if (!card) {
-    return { listings: [], error: "Item not found." };
-  }
-
-  const query = buildEbayQuery(card.name, card.gradingCompany, card.grade, card.kind, card.category);
-  return estimateEbayPrice(query);
-}
-
-export async function checkEbayPriceForQuery(
-  name: string,
-  gradingCompany?: string,
-  grade?: string,
-  rawKind?: string,
-  category?: string
-): Promise<EbayPriceEstimate> {
-  await requirePageUserId();
-  const kind = toItemKind(rawKind);
-
-  if (!name.trim()) {
-    return { listings: [], error: `Enter the ${KIND_INFO[kind].nameLabel.toLowerCase()} first.` };
-  }
-
-  const query = buildEbayQuery(name, gradingCompany, grade, kind, category);
-  return estimateEbayPrice(query);
 }
 
 export async function sellCard(

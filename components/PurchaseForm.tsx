@@ -6,8 +6,6 @@ import { useAuth } from "@clerk/nextjs";
 import {
   purchaseCard,
   addCategoryAction,
-  checkEbayPriceForQuery,
-  type EbayPriceEstimate,
 } from "@/lib/actions";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import {
@@ -60,7 +58,6 @@ export default function PurchaseForm({
       setNewCategoryName("");
       setCategoryError(null);
       setAddingCategory(false);
-      setEbayResult(null);
     });
   }
   // The category's style picks the field labels and scan prompt.
@@ -113,23 +110,6 @@ export default function PurchaseForm({
   // opposed to something the user typed themselves), so a re-scan can clear
   // stale auto-filled values without ever touching user-typed input.
   const autoFilledRef = useRef<Set<string>>(new Set());
-
-  const [ebayResult, setEbayResult] = useState<EbayPriceEstimate | null>(null);
-  const [isCheckingEbay, startEbayCheck] = useTransition();
-
-  function handleCheckEbay() {
-    const name = nameRef.current?.value ?? "";
-    startEbayCheck(async () => {
-      const result = await checkEbayPriceForQuery(
-        name,
-        gradingCompanyRef.current?.value,
-        gradeRef.current?.value,
-        kind,
-        categoryRef.current?.value
-      );
-      setEbayResult(result);
-    });
-  }
 
   const fieldRefs = {
     name: nameRef,
@@ -239,7 +219,6 @@ export default function PurchaseForm({
                 aria-checked={c.id === category?.id}
                 onClick={() => {
                   setCategoryId(c.id);
-                  setEbayResult(null);
                 }}
                 className={c.id === category?.id ? "pill-active" : "pill"}
               >
@@ -391,69 +370,6 @@ export default function PurchaseForm({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 p-4 dark:border-white/10">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                eBay Market Check
-              </p>
-              <p className="text-xs text-slate-400 dark:text-slate-500">
-                See if you&apos;re paying a fair price.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleCheckEbay}
-              disabled={isCheckingEbay}
-              className="btn-chip"
-            >
-              {isCheckingEbay ? "Checking…" : "Check eBay Price"}
-            </button>
-          </div>
-
-          {ebayResult?.error && (
-            <p className="mt-3 text-sm text-rose-600 dark:text-rose-400">{ebayResult.error}</p>
-          )}
-
-          {ebayResult && !ebayResult.error && (
-            <div className="mt-3 space-y-3">
-              {ebayResult.recommendedPrice !== undefined && (
-                <div className="rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/40">
-                  <p className="text-xs text-emerald-700 dark:text-emerald-400">
-                    Typical market price
-                  </p>
-                  <p className="text-lg font-semibold text-emerald-800 dark:text-emerald-300">
-                    {formatMoney(ebayResult.recommendedPrice, ebayResult.currency ?? "USD")}
-                  </p>
-                  <p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-400/80">
-                    Based on {ebayResult.listings.length} similar active eBay listing
-                    {ebayResult.listings.length === 1 ? "" : "s"}. Guideline only.
-                  </p>
-                </div>
-              )}
-
-              <ul className="space-y-1.5 text-sm">
-                {ebayResult.listings.map((listing, i) => (
-                  <li key={i}>
-                    <a
-                      href={listing.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-white/5"
-                    >
-                      <span className="min-w-0 truncate text-slate-600 dark:text-slate-300">
-                        {listing.title}
-                      </span>
-                      <span className="shrink-0 font-medium text-slate-900 dark:text-white">
-                        {formatMoney(listing.price, listing.currency)}
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
       </fieldset>
 
       <details ref={detailsRef} open className="group rounded-xl border border-slate-200 dark:border-white/10">

@@ -6,10 +6,8 @@ import { cardProfit } from "@/lib/calculations";
 import { formatDate, formatMoney } from "@/lib/format";
 import StatusBadge from "@/components/StatusBadge";
 import DeleteCardButton from "@/components/DeleteCardButton";
-import EbayPriceCheck from "@/components/EbayPriceCheck";
 import SaleCelebration from "@/components/SaleCelebration";
 import EditableAmount from "@/components/EditableAmount";
-import EstimatedWorth from "@/components/EstimatedWorth";
 import CardImage from "@/components/CardImage";
 import { updateCardPurchasePriceAction } from "@/lib/actions";
 import { KIND_INFO } from "@/lib/item-kinds";
@@ -114,13 +112,6 @@ export default async function CardDetailPage({
               )}
             </span>
           </div>
-          {card.status === "available" && (
-            <EstimatedWorth
-              cardId={card.id}
-              worth={card.estimatedValue}
-              currency={currency}
-            />
-          )}
           <div className="flex justify-between">
             <span className="text-slate-500 dark:text-slate-400">
               Purchase Date
@@ -204,8 +195,6 @@ export default async function CardDetailPage({
 
         <DeleteCardButton cardId={card.id} cardName={card.name} />
       </div>
-
-      <EbayPriceCheck cardId={card.id} />
     </div>
   );
 }

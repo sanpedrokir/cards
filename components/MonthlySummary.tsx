@@ -1,7 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import type { MonthSummary } from "@/lib/types";
 import { formatMoney, todayIso } from "@/lib/format";
-
-const RECENT_MONTHS = 3;
 
 function monthLabel(key: string): string {
   if (key === todayIso().slice(0, 7)) return "This month";
@@ -49,7 +50,7 @@ function MonthCard({ m, currency }: { m: MonthSummary; currency: string }) {
         </div>
       </div>
       <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2">
-        <Stat label="Sales" value={formatMoney(m.sales, currency)} />
+        <Stat label="Revenue" value={formatMoney(m.sales, currency)} />
         <Stat label="Cost of items sold" value={formatMoney(m.costOfSold, currency)} />
         <Stat label="Fees" value={formatMoney(m.fees, currency)} />
         <Stat
@@ -69,6 +70,15 @@ function MonthCard({ m, currency }: { m: MonthSummary; currency: string }) {
   );
 }
 
+function emptyMonth(month: string): MonthSummary {
+  return {
+    month, sales: 0, costOfSold: 0, fees: 0, profit: 0, losses: 0,
+    itemsSold: 0, lossCount: 0, spent: 0, itemsBought: 0,
+  };
+}
+
+// Shows one month at a time: this month by default (starting from zero each
+// new month), with a picker to look back at earlier months.
 export default function MonthlySummary({
   months,
   currency,
@@ -76,33 +86,33 @@ export default function MonthlySummary({
   months: MonthSummary[];
   currency: string;
 }) {
-  if (months.length === 0) return null;
-  const recent = months.slice(0, RECENT_MONTHS);
-  const earlier = months.slice(RECENT_MONTHS);
+  const thisMonth = todayIso().slice(0, 7);
+  const list = months.some((m) => m.month === thisMonth)
+    ? months
+    : [emptyMonth(thisMonth), ...months];
+  const [selected, setSelected] = useState(thisMonth);
+  const current = list.find((m) => m.month === selected) ?? list[0];
 
   return (
     <div className="space-y-3">
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Monthly summary</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Profit is sales minus what the sold items cost and their fees, by the month they sold.
-        </p>
-      </div>
-      {recent.map((m) => (
-        <MonthCard key={m.month} m={m} currency={currency} />
-      ))}
-      {earlier.length > 0 && (
-        <details className="group space-y-3">
-          <summary className="cursor-pointer select-none text-center text-sm font-medium text-amber-700 dark:text-amber-400">
-            Show {earlier.length} earlier {earlier.length === 1 ? "month" : "months"}
-          </summary>
-          <div className="mt-3 space-y-3">
-            {earlier.map((m) => (
-              <MonthCard key={m.month} m={m} currency={currency} />
+        {list.length > 1 && (
+          <select
+            value={current.month}
+            onChange={(e) => setSelected(e.target.value)}
+            aria-label="Choose month"
+            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm font-medium text-slate-900 dark:border-white/15 dark:bg-slate-800 dark:text-white"
+          >
+            {list.map((m) => (
+              <option key={m.month} value={m.month}>
+                {monthLabel(m.month)}
+              </option>
             ))}
-          </div>
-        </details>
-      )}
+          </select>
+        )}
+      </div>
+      <MonthCard m={current} currency={currency} />
     </div>
   );
 }

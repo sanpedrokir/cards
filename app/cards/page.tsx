@@ -1,16 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { getInvestment, getCardsPage, getInventoryEstimatedAt, getCategoriesInCollection } from "@/lib/store";
+import { getInvestment, getCardsPage, getCategoriesInCollection } from "@/lib/store";
 import { withActiveCollection } from "@/lib/collections";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
 import CardTile from "@/components/CardTile";
 import CardFilterBar from "@/components/CardFilterBar";
-import RefreshWorthButton from "@/components/RefreshWorthButton";
 
 const PAGE_SIZE = 12;
 
-// Refreshing every card's eBay worth can take a while.
 export const maxDuration = 60;
 
 // 1 2 3 … 9 10 style page list: always first, last and the current page's neighbours.
@@ -43,12 +41,11 @@ export default async function CardsPage({
   const {
     collections,
     active,
-    data: [investment, { cards, totalCount }, estimatedAt, usedCategories],
+    data: [investment, { cards, totalCount }, usedCategories],
   } = await withActiveCollection(userId, (id) =>
     Promise.all([
       getInvestment(userId, id),
       getCardsPage(userId, id, { status, categoryId: cat, query, page, pageSize: PAGE_SIZE }),
-      getInventoryEstimatedAt(userId, id),
       getCategoriesInCollection(userId, id),
     ])
   );
@@ -87,8 +84,6 @@ export default async function CardsPage({
           <span className="text-base leading-none">+</span> Add Item
         </Link>
       </div>
-
-      <RefreshWorthButton collectionId={active.id} updatedAt={estimatedAt} />
 
       <CardFilterBar
         defaultQuery={q}
