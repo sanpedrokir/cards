@@ -196,14 +196,14 @@ Extract these fields and reply with ONLY a JSON object, no markdown fences, no e
 
 Judge the brand from visible logos, hardware and patterns; do not guess a brand you cannot see evidence of.
 If you cannot identify the item at all, reply with {"error": "Could not identify the bag in this photo."}`,
-  other: `Look at this photo of a collectible item.
+  other: `Look at this photo of a collectible item (for example a comic book, figurine, toy or other collectible).
 
 Extract these fields and reply with ONLY a JSON object, no markdown fences, no extra text:
 {
-  "name": short listing-style name for the item, e.g. "Rolex Submariner 126610LN" or "LEGO Star Wars Millennium Falcon 75192",
-  "category": the brand or maker, or null if unsure,
-  "series": the model, edition or line, or null if unsure,
-  "cardNumber": a model, reference or serial number only if clearly legible, or null. Never guess or invent characters
+  "name": short listing-style name for the item, e.g. "Amazing Spider-Man #300", "Funko Pop! Batman #01" or "LEGO Star Wars Millennium Falcon 75192",
+  "category": the publisher, brand or maker (e.g. "Marvel", "Funko", "Bandai"), or null if unsure,
+  "series": the series, line or edition (e.g. "1st print", "Dragon Ball Z"), or null if unsure,
+  "cardNumber": an issue, model or serial number only if clearly legible, or null. Never guess or invent characters
 }
 
 If you cannot identify the item at all, reply with {"error": "Could not identify the item in this photo."}`,
