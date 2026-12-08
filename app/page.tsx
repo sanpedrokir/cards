@@ -1,13 +1,14 @@
 import { requirePageUserId } from "@/lib/auth-helpers";
 import { readAllCollections } from "@/lib/store";
 import { getCollectionContext } from "@/lib/collections";
-import { getTotals } from "@/lib/calculations";
+import { getMonthlySummary, getTotals } from "@/lib/calculations";
 import { formatMoney } from "@/lib/format";
 import DashboardHero from "@/components/DashboardHero";
 import CurrencyEditor from "@/components/CurrencyEditor";
 import InventoryWorthPill from "@/components/InventoryWorthPill";
 import PaginatedSalesTable from "@/components/PaginatedSalesTable";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
+import MonthlySummary from "@/components/MonthlySummary";
 
 // Refreshing every card's eBay worth from the dashboard can take a while.
 export const maxDuration = 60;
@@ -28,6 +29,7 @@ export default async function DashboardPage({
   const justSubscribed = checkout === "success";
 
   const totals = getTotals(db);
+  const months = getMonthlySummary(cards);
   const currency = investment?.currency ?? "SGD";
   const soldCards = cards
     .filter((c) => c.status === "sold" && c.sale)
@@ -118,6 +120,8 @@ export default async function DashboardPage({
         }
         currencyPill={<CurrencyEditor collectionId={active.id} currency={currency} />}
       />
+
+      <MonthlySummary months={months} currency={currency} />
 
       <div>
         <div className="mb-3 flex items-center justify-between">

@@ -69,4 +69,23 @@ export interface Totals {
   inventoryEstimatedAt?: string;
   totalSales: number;
   totalProfit: number;
+  // Sum of what was lost on items sold below cost (after fees), as a positive
+  // number. Already included in totalProfit; shown separately so losses aren't hidden.
+  totalLosses: number;
+  lossCount: number;
+}
+
+// One calendar month of activity (YYYY-MM), by sale date for sales and by
+// purchase date for spending.
+export interface MonthSummary {
+  month: string;
+  sales: number; // revenue from items sold this month
+  costOfSold: number; // what those items cost to buy
+  fees: number;
+  profit: number; // sales - costOfSold - fees (net of losses)
+  losses: number; // positive sum lost on items sold below cost
+  itemsSold: number;
+  lossCount: number;
+  spent: number; // purchases made this month
+  itemsBought: number;
 }

@@ -73,6 +73,17 @@ export default function DashboardHero({
         <div className="mt-4 flex flex-wrap gap-2">
           <Pill label="Total Sales" value={formatMoney(totals.totalSales, currency)} />
           <Pill label="Price paid" value={formatMoney(totals.totalCost, currency)} />
+          <Pill
+            label={
+              totals.lossCount === 1 ? "Losses (1 sale)" : `Losses (${totals.lossCount} sales)`
+            }
+            value={
+              totals.totalLosses > 0
+                ? `−${formatMoney(totals.totalLosses, currency)}`
+                : formatMoney(0, currency)
+            }
+            valueClassName={totals.totalLosses > 0 ? "text-rose-300" : "text-white"}
+          />
           <div className={PILL}>{worthPill}</div>
           <div className={PILL}>{currencyPill}</div>
         </div>
