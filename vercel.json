@@ -1,4 +1,11 @@
 {
-  "regions": ["sin1"]
+  "regions": ["sin1"],
+  "redirects": [
+    {
+      "source": "/:path((?!\\.well-known/).*)",
+      "has": [{ "type": "host", "value": "vaultedcards.app" }],
+      "destination": "https://vaultedintl.com/:path",
+      "permanent": true
+    }
+  ]
 }
-  
