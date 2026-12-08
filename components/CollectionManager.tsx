@@ -246,7 +246,6 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
           type="text"
           maxLength={40}
           onChange={() => setLocalError(null)}
-          placeholder={kind === "other" ? "e.g. Comic books, Figures" : "e.g. Pokemon, One Piece"}
           className="input-field mt-0 py-2"
         />
         <SubmitButton small>Add</SubmitButton>
