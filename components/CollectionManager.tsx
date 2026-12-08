@@ -191,7 +191,7 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
       <div role="radiogroup" aria-label="Inventory type" className="flex flex-wrap gap-2">
         {([
           ["card", "Cards"],
-          ["other", "Comics & collectibles"],
+          ["other", "Others (e.g. Comics, Collectibles)"],
         ] as const).map(([value, label]) => (
           <button
             key={value}
