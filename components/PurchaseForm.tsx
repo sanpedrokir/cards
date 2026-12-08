@@ -17,7 +17,7 @@ import {
 } from "@/lib/call-action";
 import { formatMoney, formatDate, todayIso } from "@/lib/format";
 import { MAX_PICKED_BYTES, shrinkPhoto } from "@/lib/shrink-image";
-import { KIND_INFO, itemNoun, type ItemCategory } from "@/lib/item-kinds";
+import { KIND_INFO, itemNoun, type ItemCategory, type ItemKind } from "@/lib/item-kinds";
 import SubmitButton from "./SubmitButton";
 import CardImage from "./CardImage";
 
@@ -38,7 +38,8 @@ export default function PurchaseForm({
   const categories = initialCategories;
   const category = categories.find((c) => c.id === initialCategoryId) ?? categories[0];
   // The category's style picks the field labels and scan prompt.
-  const kind = category?.style ?? "other";
+  // The scan can switch this when it sees a card or another kind of item.
+  const [kind, setKind] = useState<ItemKind>(category?.style ?? "other");
   const info = KIND_INFO[kind];
   const noun = itemNoun(kind);
   const [state, formAction] = useActionState(
@@ -160,13 +161,15 @@ export default function PurchaseForm({
     if (!scan) return;
 
     startScan(async () => {
-      const result = await scanCardPhoto(getToken, file, kind);
+      // "auto": the scan decides whether it's a card or another item.
+      const result = await scanCardPhoto(getToken, file, "auto");
 
       if (result.error) {
         setScanError(result.code ? `${result.error} (scan ${result.code})` : result.error);
         return;
       }
 
+      if (result.kind) setKind(result.kind);
       for (const key of Object.keys(fieldRefs) as (keyof typeof fieldRefs)[]) {
         const value = result[key];
         const ref = fieldRefs[key];
@@ -185,6 +188,7 @@ export default function PurchaseForm({
     <form action={formAction} className="space-y-5">
       <input type="hidden" name="collectionId" value={collectionId} />
       <input type="hidden" name="categoryId" value={category?.id ?? ""} />
+      <input type="hidden" name="kind" value={kind} />
       <fieldset className="min-w-0 space-y-4">
         <div>
           <span className="label-field">
@@ -342,8 +346,8 @@ export default function PurchaseForm({
                 className="input-field"
               />
             </div>
-            {info.graded && (
-            <div>
+            {(
+            <div className={info.graded ? "" : "hidden"}>
               <label htmlFor="gradingCompany" className="label-field">
                 Grading Company
               </label>
@@ -359,8 +363,8 @@ export default function PurchaseForm({
             )}
           </div>
 
-          {info.graded && (
-          <div>
+          {(
+          <div className={info.graded ? "" : "hidden"}>
             <label htmlFor="certNumber" className="label-field">
               Cert / Serial # (PSA)
             </label>

@@ -38,8 +38,8 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
   card: {
     label: "Card",
     plural: "Cards",
-    nameLabel: "Card Name",
-    namePlaceholder: "Scan a photo or type the card name",
+    nameLabel: "Product Name",
+    namePlaceholder: "Scan a photo or type the product name",
     category: { label: "Game / Sport", placeholder: "e.g. One Piece" },
     series: { label: "Set / Series", placeholder: "e.g. Romance Dawn" },
     cardNumber: { label: "Card Number", placeholder: "4/102" },
@@ -71,8 +71,8 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
   other: {
     label: "Other",
     plural: "Other",
-    nameLabel: "Item Name",
-    namePlaceholder: "e.g. Amazing Spider-Man #300",
+    nameLabel: "Product Name",
+    namePlaceholder: "Scan a photo or type the product name",
     category: { label: "Publisher / Brand", placeholder: "e.g. Marvel" },
     series: { label: "Series / Edition", placeholder: "e.g. 1st print" },
     cardNumber: { label: "Issue / Serial No.", placeholder: "Optional" },

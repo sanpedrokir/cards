@@ -25,6 +25,7 @@ import {
   convertCurrency,
   createCollection,
   getCategory,
+  ensureCategory,
   deleteAllUserData,
   deleteCard,
   deleteCollection,
@@ -170,6 +171,8 @@ export interface CardScanResult {
   grade?: string;
   gradingCompany?: string;
   certNumber?: string;
+  // With kind "auto": what the scan decided the item is.
+  kind?: ItemKind;
   error?: string;
 }
 
@@ -210,11 +213,41 @@ Extract these fields and reply with ONLY a JSON object, no markdown fences, no e
 If you cannot identify the item at all, reply with {"error": "Could not identify the item in this photo."}`,
 };
 
+const AUTO_PROMPT = `Look at this photo of a collectible item. First decide what it is:
+- "card": a trading card or sports card (raw, or in a grading slab such as PSA/BGS/CGC)
+- "other": anything else, such as a comic book, figurine, toy, book or other collectible
+
+Then reply with ONLY a JSON object, no markdown fences, no extra text.
+
+If it is a card:
+{
+  "type": "card",
+  "name": short listing-style card name, e.g. "2016 Pokemon XY Evolutions FA/M Charizard EX" (combine year, set, and character/player as shown; omit words you can't read),
+  "category": the trading card game or sport, e.g. "Pokémon", "One Piece", "Magic: The Gathering", "Yu-Gi-Oh!", "Baseball", or null if unsure,
+  "series": the set/series name if shown separately, or null,
+  "cardNumber": the card's print number within its set, e.g. "101" or "4/102", or null if not visible,
+  "grade": the numeric grade if professionally graded (e.g. "10"), or "0" if raw,
+  "gradingCompany": e.g. "PSA", "BGS", "CGC" if graded, or null,
+  "certNumber": the certification number on a graded slab's label, or null. Never guess or invent digits
+}
+
+Otherwise:
+{
+  "type": "other",
+  "name": short listing-style name, e.g. "Amazing Spider-Man #300", "Funko Pop! Batman #01" or "LEGO Star Wars Millennium Falcon 75192",
+  "category": the publisher, brand or maker (e.g. "Marvel", "Funko", "Bandai"), or null if unsure,
+  "series": the series, line or edition, or null if unsure,
+  "cardNumber": an issue, model or serial number only if clearly legible, or null. Never guess or invent characters
+}
+
+If you cannot identify the item at all, reply with {"error": "Could not identify the item in this photo."}`;
+
 export async function analyzeCardPhoto(
   formData: FormData
 ): Promise<CardScanResult> {
   const file = formData.get("image");
-  const kind = toItemKind(formData.get("kind"));
+  const auto = formData.get("kind") === "auto";
+  let kind = toItemKind(formData.get("kind"));
 
   if (!(file instanceof File) || file.size === 0) {
     return { error: `Select a photo of the ${itemNoun(kind)} first.` };
@@ -277,7 +310,7 @@ export async function analyzeCardPhoto(
             },
             {
               type: "text",
-              text: kind !== "card" ? OTHER_KIND_PROMPTS[kind] : `Look at this photo of a collectible/trading card (it may be a raw card or a graded slab, e.g. PSA/BGS/CGC).
+              text: auto ? AUTO_PROMPT : kind !== "card" ? OTHER_KIND_PROMPTS[kind] : `Look at this photo of a collectible/trading card (it may be a raw card or a graded slab, e.g. PSA/BGS/CGC).
 
 Extract these fields and reply with ONLY a JSON object, no markdown fences, no extra text:
 {
@@ -307,9 +340,11 @@ If you cannot identify the card at all, reply with {"error": "Could not identify
     if (parsed.error) {
       return { error: String(parsed.error) };
     }
+    if (auto) kind = parsed.type === "card" ? "card" : "other";
 
     if (kind !== "card") {
       return {
+        kind,
         name: parsed.name ?? undefined,
         category: parsed.category ?? undefined,
         series: parsed.series ?? undefined,
@@ -322,6 +357,7 @@ If you cannot identify the card at all, reply with {"error": "Could not identify
     // A raw card has no slab, so never carry a company or cert number for one.
     const graded = !!parsed.gradingCompany && !!grade && Number(grade) > 0;
     return {
+      kind,
       name: parsed.name ?? undefined,
       category: parsed.category ?? undefined,
       series: parsed.series ?? undefined,
@@ -396,11 +432,21 @@ export async function purchaseCard(
   const short = (field: string) => textField(formData, field)?.slice(0, MAX_TEXT_LENGTH);
   // The user's own category decides which fields apply (its style).
   const categoryId = textField(formData, "categoryId");
-  const itemCategory = categoryId
+  let itemCategory = categoryId
     ? await getCategory(userId, categoryId).catch(() => null)
     : null;
   if (!itemCategory) {
     return { error: "Pick a category first." };
+  }
+  // The scan may have found a different kind of item than the inventory's
+  // usual one (e.g. a comic in a card inventory): file it to match.
+  const scannedKind = formData.get("kind");
+  if ((scannedKind === "card" || scannedKind === "other") && scannedKind !== itemCategory.style) {
+    itemCategory = await ensureCategory(
+      userId,
+      scannedKind === "card" ? "Cards" : "Collectibles",
+      scannedKind
+    );
   }
   const kind = itemCategory.style;
   const graded = KIND_INFO[kind].graded;
