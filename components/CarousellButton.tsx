@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { setListedAction } from "@/lib/actions";
 
@@ -76,6 +77,14 @@ export default function CarousellButton({
         <button type="button" onClick={copyText} className="link-muted text-sm">
           Copy text only
         </button>
+        {listedDate && (
+          <Link
+            href={`/cards/${cardId}/sell?channel=Carousell`}
+            className="inline-flex items-center rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-emerald-950 shadow-sm hover:brightness-110"
+          >
+            Sold on Carousell
+          </Link>
+        )}
         {listedDate && (
           <button
             type="button"

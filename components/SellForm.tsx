@@ -10,10 +10,13 @@ export default function SellForm({
   cardId,
   purchasePrice,
   currency,
+  defaultChannel = "",
 }: {
   cardId: string;
   purchasePrice: number;
   currency: string;
+  // Pre-selects the marketplace, e.g. "Carousell" from the Sold on Carousell button.
+  defaultChannel?: string;
 }) {
   const [state, formAction] = useActionState(sellCard, initialFormState);
   const [salePrice, setSalePrice] = useState<string>("");
@@ -104,7 +107,7 @@ export default function SellForm({
             <select
               id="channel"
               name="channel"
-              defaultValue=""
+              defaultValue={defaultChannel}
               className="input-field"
             >
               <option value="" disabled>
