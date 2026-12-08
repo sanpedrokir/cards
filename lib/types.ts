@@ -13,8 +13,11 @@ export interface Sale {
 
 export interface Card {
   id: string;
-  // card, book, bag or other (lib/item-kinds.ts)
+  // card, book, bag or other (lib/item-kinds.ts): which labels to show
   kind: ItemKind;
+  // The user's own category (item_categories), e.g. "Handbags"
+  categoryId?: string;
+  categoryName?: string;
   name: string;
   purchasePrice: number;
   estimatedValue?: number;

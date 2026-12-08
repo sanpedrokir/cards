@@ -1,22 +1,22 @@
 import Link from "next/link";
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { countCardsInCollection } from "@/lib/store";
+import { countCardsInCollection, getCategories } from "@/lib/store";
 import { getCardLimit, withActiveCollection } from "@/lib/collections";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
 import PurchaseForm from "@/components/PurchaseForm";
-import { toItemKind } from "@/lib/item-kinds";
 
 export default async function NewCardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ kind?: string }>;
+  searchParams: Promise<{ category?: string }>;
 }) {
-  const { kind } = await searchParams;
+  const { category } = await searchParams;
   const userId = await requirePageUserId();
   // Sold cards still count towards the free cap (see insertCard).
-  const [{ collections, active, data: cardCount }, cardLimit] = await Promise.all([
+  const [{ collections, active, data: cardCount }, cardLimit, categories] = await Promise.all([
     withActiveCollection(userId, (id) => countCardsInCollection(userId, id)),
     getCardLimit(userId),
+    getCategories(userId),
   ]);
   const atCardLimit = cardLimit !== null && cardCount >= cardLimit;
 
@@ -35,7 +35,7 @@ export default async function NewCardPage({
           <div className="space-y-3 text-center">
             <p className="font-semibold text-slate-900 dark:text-white">Item limit reached</p>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Free accounts can add up to {cardLimit} items per collection. Subscribe to add
+              Free accounts can add up to {cardLimit} items per inventory. Subscribe to add
               more to {active.name}.
             </p>
             <Link href="/pricing" className="btn-primary w-full">
@@ -43,7 +43,11 @@ export default async function NewCardPage({
             </Link>
           </div>
         ) : (
-          <PurchaseForm collectionId={active.id} initialKind={toItemKind(kind)} />
+          <PurchaseForm
+            collectionId={active.id}
+            categories={categories.map(({ id, name, style }) => ({ id, name, style }))}
+            initialCategoryId={category}
+          />
         )}
       </div>
     </div>

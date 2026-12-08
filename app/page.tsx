@@ -49,7 +49,7 @@ export default async function DashboardPage({
       {allCollections.length > 1 && (
         <div className="space-y-2">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-            All collections
+            All inventories
           </h2>
           <div className="surface overflow-hidden border-0">
             {allCollections.map(({ collection, db: collectionDb }) => {

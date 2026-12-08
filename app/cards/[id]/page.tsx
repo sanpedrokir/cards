@@ -36,7 +36,7 @@ export default async function CardDetailPage({
 
   const info = KIND_INFO[card.kind];
   const details: Array<[string, string | undefined]> = [
-    ["Type", info.label],
+    ["Category", card.categoryName],
     [info.category.label, card.category],
     [info.series.label, card.series],
     [info.cardNumber.label, card.cardNumber],

@@ -40,7 +40,7 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
     plural: "Cards",
     nameLabel: "Card Name",
     namePlaceholder: "Scan a photo or type the card name",
-    category: { label: "Category", placeholder: "e.g. One Piece" },
+    category: { label: "Game / Sport", placeholder: "e.g. One Piece" },
     series: { label: "Set / Series", placeholder: "e.g. Romance Dawn" },
     cardNumber: { label: "Card Number", placeholder: "4/102" },
     grade: { label: "Grade", placeholder: "0 if ungraded" },
@@ -80,6 +80,21 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
     graded: false,
   },
 };
+
+// Guesses which labels/scan prompt suit a user-named category.
+export function styleForName(name: string): ItemKind {
+  const n = name.toLowerCase();
+  if (/\bcards?\b|tcg|pok[eé]mon|yu-?gi-?oh|one piece|magic|baseball|football|basketball/.test(n)) return "card";
+  if (/books?|novels?|comics?|manga|magazines?/.test(n)) return "book";
+  if (/bags?|handbags?|purses?|totes?|wallets?|clutch|backpacks?/.test(n)) return "bag";
+  return "other";
+}
+
+export interface ItemCategory {
+  id: string;
+  name: string;
+  style: ItemKind;
+}
 
 // "item" for anything that isn't a card, so other-kind wording reads naturally.
 export function itemNoun(kind: ItemKind): string {

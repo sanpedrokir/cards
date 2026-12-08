@@ -19,19 +19,27 @@ import {
 } from "@/lib/call-action";
 import { formatMoney, formatDate, todayIso } from "@/lib/format";
 import { MAX_PICKED_BYTES, shrinkPhoto } from "@/lib/shrink-image";
-import { ITEM_KINDS, KIND_INFO, itemNoun, type ItemKind } from "@/lib/item-kinds";
+import { KIND_INFO, itemNoun, type ItemCategory } from "@/lib/item-kinds";
 import SubmitButton from "./SubmitButton";
 import CardImage from "./CardImage";
 
 export default function PurchaseForm({
   collectionId,
-  initialKind = "card",
+  categories,
+  initialCategoryId,
 }: {
   collectionId: string;
-  initialKind?: ItemKind;
+  // The user's own categories (always at least one).
+  categories: ItemCategory[];
+  initialCategoryId?: string;
 }) {
   const { getToken } = useAuth();
-  const [kind, setKind] = useState<ItemKind>(initialKind);
+  const [categoryId, setCategoryId] = useState(
+    categories.some((c) => c.id === initialCategoryId) ? initialCategoryId! : categories[0]?.id
+  );
+  const category = categories.find((c) => c.id === categoryId) ?? categories[0];
+  // The category's style picks the field labels and scan prompt.
+  const kind = category?.style ?? "other";
   const info = KIND_INFO[kind];
   const noun = itemNoun(kind);
   const [state, formAction] = useActionState(
@@ -193,26 +201,29 @@ export default function PurchaseForm({
   return (
     <form action={formAction} className="space-y-5">
       <input type="hidden" name="collectionId" value={collectionId} />
-      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="categoryId" value={category?.id ?? ""} />
       <fieldset className="min-w-0 space-y-4">
         <div>
-          <span className="label-field">What are you adding?</span>
-          <div role="radiogroup" aria-label="Item type" className="mt-1 grid grid-cols-4 gap-2">
-            {ITEM_KINDS.map((k) => (
+          <span className="label-field">Category</span>
+          <div role="radiogroup" aria-label="Category" className="mt-1 flex flex-wrap gap-2">
+            {categories.map((c) => (
               <button
-                key={k}
+                key={c.id}
                 type="button"
                 role="radio"
-                aria-checked={kind === k}
+                aria-checked={c.id === category?.id}
                 onClick={() => {
-                  setKind(k);
+                  setCategoryId(c.id);
                   setEbayResult(null);
                 }}
-                className={`${kind === k ? "pill-active" : "pill"} px-2 text-center`}
+                className={c.id === category?.id ? "pill-active" : "pill"}
               >
-                {KIND_INFO[k].label}
+                {c.name}
               </button>
             ))}
+            <Link href="/collections#categories" className="pill border border-dashed border-slate-300 dark:border-white/20">
+              + New
+            </Link>
           </div>
         </div>
 
@@ -494,7 +505,7 @@ export default function PurchaseForm({
         </p>
       )}
 
-      <SubmitButton className="w-full">Add {kind === "other" ? "Item" : info.label}</SubmitButton>
+      <SubmitButton className="w-full">Add to {category?.name ?? "Vault"}</SubmitButton>
     </form>
   );
 }

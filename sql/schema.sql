@@ -118,3 +118,19 @@ CREATE TABLE IF NOT EXISTS account_deletions (
 -- lib/item-kinds.ts). Everything added before this existed is a card.
 ALTER TABLE cards ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'card';
 CREATE INDEX IF NOT EXISTS cards_collection_kind_idx ON cards (collection_id, kind);
+
+-- User-defined item categories (e.g. "Cards", "Handbags", "Sneakers"),
+-- managed on the Inventories page. `style` picks which field labels and
+-- photo-scan prompt to use (card/book/bag/other, see lib/item-kinds.ts) and
+-- is guessed from the name. Items point at one via cards.category_id; their
+-- `kind` is copied from the category's style when they're added.
+CREATE TABLE IF NOT EXISTS item_categories (
+  id UUID PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  style TEXT NOT NULL DEFAULT 'other',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS item_categories_user_name_key ON item_categories (user_id, lower(name));
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS category_id UUID;
+CREATE INDEX IF NOT EXISTS cards_category_id_idx ON cards (category_id);

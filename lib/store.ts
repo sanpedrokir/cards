@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { cache } from "react";
 import { sql, pool } from "./db";
-import { toItemKind } from "./item-kinds";
+import { styleForName, toItemKind, type ItemCategory } from "./item-kinds";
 import type { Card, Collection, CollectionData, Database, Investment, Sale } from "./types";
 
 export const DEFAULT_COLLECTION_NAME = "My Collection";
@@ -39,6 +39,8 @@ function mapCard(row: any): Card {
   const card: Card = {
     id: row.id,
     kind: toItemKind(row.kind),
+    categoryId: row.category_id ?? undefined,
+    categoryName: row.category_name ?? undefined,
     name: row.name,
     purchasePrice: toNumber(row.purchase_price),
     estimatedValue: toOptionalNumber(row.estimated_value),
@@ -298,6 +300,7 @@ export async function deleteAllUserData(userId: string): Promise<string[]> {
     await client.query("DELETE FROM cards WHERE user_id = $1", [userId]);
     await client.query("DELETE FROM investment WHERE user_id = $1", [userId]);
     await client.query("DELETE FROM collections WHERE user_id = $1", [userId]);
+    await client.query("DELETE FROM item_categories WHERE user_id = $1", [userId]);
     await client.query("DELETE FROM subscriptions WHERE user_id = $1", [userId]);
     await client.query("COMMIT");
 
@@ -384,7 +387,7 @@ export async function readCollectionSummaries(
 
 export interface CardsPageOptions {
   status: string;
-  kind: string; // "all" or an ItemKind
+  categoryId: string; // "all" or an item_categories id
   query: string;
   page: number;
   pageSize: number;
@@ -401,7 +404,7 @@ export interface CardsPageResult {
 export async function getCardsPage(
   userId: string,
   collectionId: string,
-  { status, kind, query, page, pageSize }: CardsPageOptions
+  { status, categoryId, query, page, pageSize }: CardsPageOptions
 ): Promise<CardsPageResult> {
   const offset = (Math.max(1, page) - 1) * pageSize;
   // Escape LIKE wildcards so searching "100%" or "a_b" matches literally.
@@ -412,7 +415,7 @@ export async function getCardsPage(
       SELECT * FROM cards
       WHERE user_id = ${userId} AND collection_id = ${collectionId}
         AND (${status} = 'all' OR status = ${status})
-        AND (${kind} = 'all' OR kind = ${kind})
+        AND (${categoryId} = 'all' OR category_id::text = ${categoryId})
         AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
       ORDER BY created_at DESC
       LIMIT ${pageSize} OFFSET ${offset}
@@ -421,7 +424,7 @@ export async function getCardsPage(
       SELECT COUNT(*) AS total FROM cards
       WHERE user_id = ${userId} AND collection_id = ${collectionId}
         AND (${status} = 'all' OR status = ${status})
-        AND (${kind} = 'all' OR kind = ${kind})
+        AND (${categoryId} = 'all' OR category_id::text = ${categoryId})
         AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
     `,
   ]);
@@ -432,22 +435,140 @@ export async function getCardsPage(
   };
 }
 
-// Which kinds of item a collection holds, so the list only offers a type
-// filter once there's more than one kind to filter between.
-export async function getKindsInCollection(
+// Categories used by items in a collection, for the list's category filter.
+export async function getCategoriesInCollection(
   userId: string,
   collectionId: string
-): Promise<string[]> {
+): Promise<Array<{ id: string; name: string }>> {
   const rows = await sql`
-    SELECT DISTINCT kind FROM cards
-    WHERE user_id = ${userId} AND collection_id = ${collectionId}
+    SELECT ic.id, ic.name FROM item_categories ic
+    WHERE ic.user_id = ${userId}
+      AND EXISTS (
+        SELECT 1 FROM cards c
+        WHERE c.category_id = ic.id AND c.user_id = ${userId} AND c.collection_id = ${collectionId}
+      )
+    ORDER BY lower(ic.name)
   `;
-  return rows.map((r) => String(r.kind));
+  return rows.map((r) => ({ id: r.id, name: r.name }));
+}
+
+export const MAX_CATEGORIES = 30;
+export const MAX_CATEGORY_NAME_LENGTH = 30;
+const DEFAULT_CATEGORY_NAME = "Cards";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapCategory(row: any): ItemCategory & { itemCount: number } {
+  return {
+    id: row.id,
+    name: row.name,
+    style: toItemKind(row.style),
+    itemCount: toNumber(row.item_count ?? 0),
+  };
+}
+
+// The user's categories with how many items use each. Someone with none yet
+// (a new account) gets a starter "Cards" category so the add form always has
+// something to pick; they can rename or replace it.
+export async function getCategories(
+  userId: string
+): Promise<Array<ItemCategory & { itemCount: number }>> {
+  const list = () => sql`
+    SELECT ic.id, ic.name, ic.style,
+      (SELECT COUNT(*) FROM cards c WHERE c.category_id = ic.id AND c.user_id = ${userId}) AS item_count
+    FROM item_categories ic
+    WHERE ic.user_id = ${userId}
+    ORDER BY ic.created_at, lower(ic.name)
+  `;
+  let rows = await list();
+  if (rows.length === 0) {
+    await sql`
+      INSERT INTO item_categories (id, user_id, name, style)
+      VALUES (${randomUUID()}, ${userId}, ${DEFAULT_CATEGORY_NAME}, 'card')
+      ON CONFLICT DO NOTHING
+    `;
+    rows = await list();
+  }
+  return rows.map(mapCategory);
+}
+
+export async function getCategory(userId: string, id: string): Promise<ItemCategory | null> {
+  const rows = await sql`
+    SELECT id, name, style FROM item_categories WHERE id = ${id}::uuid AND user_id = ${userId}
+  `;
+  return rows.length ? mapCategory(rows[0]) : null;
+}
+
+export type CategoryWriteResult = "ok" | "duplicate" | "limit-reached" | "not-found";
+
+export async function createCategory(userId: string, name: string): Promise<CategoryWriteResult> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`categories:${userId}`]);
+    const count = await client.query(
+      "SELECT COUNT(*)::int AS n FROM item_categories WHERE user_id = $1",
+      [userId]
+    );
+    if (count.rows[0].n >= MAX_CATEGORIES) {
+      await client.query("ROLLBACK");
+      return "limit-reached";
+    }
+    const inserted = await client.query(
+      `INSERT INTO item_categories (id, user_id, name, style) VALUES ($1, $2, $3, $4)
+       ON CONFLICT DO NOTHING RETURNING id`,
+      [randomUUID(), userId, name, styleForName(name)]
+    );
+    await client.query("COMMIT");
+    return inserted.rows.length ? "ok" : "duplicate";
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+// Renaming re-guesses the style for items added from now on; items already
+// in the category keep the labels they were added with.
+export async function renameCategory(
+  userId: string,
+  id: string,
+  name: string
+): Promise<CategoryWriteResult> {
+  try {
+    const rows = await sql`
+      UPDATE item_categories SET name = ${name}, style = ${styleForName(name)}
+      WHERE id = ${id}::uuid AND user_id = ${userId}
+      RETURNING id
+    `;
+    return rows.length ? "ok" : "not-found";
+  } catch (err) {
+    // unique (user_id, lower(name))
+    if ((err as { code?: string }).code === "23505") return "duplicate";
+    throw err;
+  }
+}
+
+// Only an unused category can be deleted, so no item is ever left without one.
+export async function deleteCategory(
+  userId: string,
+  id: string
+): Promise<"ok" | "in-use" | "not-found"> {
+  const used = await sql`
+    SELECT 1 FROM cards WHERE category_id = ${id}::uuid AND user_id = ${userId} LIMIT 1
+  `;
+  if (used.length) return "in-use";
+  const rows = await sql`
+    DELETE FROM item_categories WHERE id = ${id}::uuid AND user_id = ${userId} RETURNING id
+  `;
+  return rows.length ? "ok" : "not-found";
 }
 
 export async function getCardById(userId: string, id: string): Promise<Card | null> {
   const rows = await sql`
-    SELECT * FROM cards WHERE id = ${id} AND user_id = ${userId}
+    SELECT c.*, ic.name AS category_name
+    FROM cards c LEFT JOIN item_categories ic ON ic.id = c.category_id
+    WHERE c.id = ${id} AND c.user_id = ${userId}
   `;
   return rows.length ? mapCard(rows[0]) : null;
 }
@@ -510,15 +631,15 @@ export async function insertCard(
       `INSERT INTO cards (
         id, user_id, collection_id, name, purchase_price, purchase_date, category, series, card_number,
         grade, grading_company, cert_number, quantity, notes, image_url, status, created_at, thumb_url,
-        estimated_value, estimated_at, kind
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+        estimated_value, estimated_at, kind, category_id
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
       [
         card.id, userId, collectionId, card.name, card.purchasePrice, card.purchaseDate,
         card.category ?? null, card.series ?? null, card.cardNumber ?? null,
         card.grade ?? null, card.gradingCompany ?? null, card.certNumber ?? null,
         card.quantity ?? null, card.notes ?? null, card.imageUrl ?? null,
         card.status, card.createdAt, card.thumbUrl ?? null, card.estimatedValue ?? null,
-        card.estimatedAt ?? null, card.kind,
+        card.estimatedAt ?? null, card.kind, card.categoryId ?? null,
       ]
     );
     await client.query("COMMIT");

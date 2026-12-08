@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { getInvestment, getCardsPage, getInventoryEstimatedAt, getKindsInCollection } from "@/lib/store";
-import { isItemKind } from "@/lib/item-kinds";
+import { getInvestment, getCardsPage, getInventoryEstimatedAt, getCategoriesInCollection } from "@/lib/store";
 import { withActiveCollection } from "@/lib/collections";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
 import CardTile from "@/components/CardTile";
@@ -32,10 +31,11 @@ function pageNumbers(current: number, total: number): Array<number | "…"> {
 export default async function CardsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; kind?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ status?: string; cat?: string; q?: string; page?: string }>;
 }) {
-  const { status = "all", kind: kindParam, q = "", page: pageParam } = await searchParams;
-  const kind = isItemKind(kindParam) ? kindParam : "all";
+  const { status = "all", cat: catParam, q = "", page: pageParam } = await searchParams;
+  // Category ids are UUIDs; anything else means "all".
+  const cat = catParam && /^[0-9a-f-]{36}$/i.test(catParam) ? catParam : "all";
   const userId = await requirePageUserId();
   const page = Math.max(1, Number(pageParam) || 1);
   const query = q.trim().toLowerCase();
@@ -43,13 +43,13 @@ export default async function CardsPage({
   const {
     collections,
     active,
-    data: [investment, { cards, totalCount }, estimatedAt, kinds],
+    data: [investment, { cards, totalCount }, estimatedAt, usedCategories],
   } = await withActiveCollection(userId, (id) =>
     Promise.all([
       getInvestment(userId, id),
-      getCardsPage(userId, id, { status, kind, query, page, pageSize: PAGE_SIZE }),
+      getCardsPage(userId, id, { status, categoryId: cat, query, page, pageSize: PAGE_SIZE }),
       getInventoryEstimatedAt(userId, id),
-      getKindsInCollection(userId, id),
+      getCategoriesInCollection(userId, id),
     ])
   );
   const currency = investment?.currency ?? "SGD";
@@ -59,7 +59,7 @@ export default async function CardsPage({
   if (page > pageCount && totalCount > 0) {
     const params = new URLSearchParams();
     if (status !== "all") params.set("status", status);
-    if (kind !== "all") params.set("kind", kind);
+    if (cat !== "all") params.set("cat", cat);
     if (q) params.set("q", q);
     if (pageCount > 1) params.set("page", String(pageCount));
     const qs = params.toString();
@@ -71,7 +71,7 @@ export default async function CardsPage({
   function pageHref(p: number) {
     const params = new URLSearchParams();
     if (status !== "all") params.set("status", status);
-    if (kind !== "all") params.set("kind", kind);
+    if (cat !== "all") params.set("cat", cat);
     if (q) params.set("q", q);
     if (p > 1) params.set("page", String(p));
     const qs = params.toString();
@@ -93,9 +93,9 @@ export default async function CardsPage({
       <CardFilterBar
         defaultQuery={q}
         defaultStatus={status}
-        defaultKind={kind}
-        // Only offer a type filter once the collection holds more than one kind.
-        kinds={kinds.length > 1 || kind !== "all" ? kinds : []}
+        defaultCategory={cat}
+        // Only offer a category filter once the inventory uses more than one.
+        categories={usedCategories.length > 1 || cat !== "all" ? usedCategories : []}
       />
 
       {cards.length === 0 ? (

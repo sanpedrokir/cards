@@ -2,7 +2,6 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTransition } from "react";
-import { ITEM_KINDS, KIND_INFO } from "@/lib/item-kinds";
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -13,25 +12,25 @@ const FILTERS = [
 export default function CardFilterBar({
   defaultQuery,
   defaultStatus,
-  defaultKind,
-  kinds,
+  defaultCategory,
+  categories,
 }: {
   defaultQuery: string;
   defaultStatus: string;
-  defaultKind: string;
-  // Kinds present in the collection; the type row is hidden when empty.
-  kinds: string[];
+  defaultCategory: string;
+  // Categories used in this inventory; the category row is hidden when empty.
+  categories: Array<{ id: string; name: string }>;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
 
-  function updateParams(next: { status?: string; kind?: string; q?: string }) {
+  function updateParams(next: { status?: string; cat?: string; q?: string }) {
     const params = new URLSearchParams(searchParams.toString());
-    if (next.kind !== undefined) {
-      if (next.kind === "all") params.delete("kind");
-      else params.set("kind", next.kind);
+    if (next.cat !== undefined) {
+      if (next.cat === "all") params.delete("cat");
+      else params.set("cat", next.cat);
     }
     if (next.status !== undefined) {
       if (next.status === "all") params.delete("status");
@@ -84,16 +83,16 @@ export default function CardFilterBar({
           );
         })}
       </div>
-      {kinds.length > 0 && (
+      {categories.length > 0 && (
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          {[{ value: "all", label: "All types" }, ...ITEM_KINDS.filter((k) => kinds.includes(k) || k === defaultKind).map((k) => ({ value: k, label: KIND_INFO[k].plural }))].map((option) => (
+          {[{ id: "all", name: "All categories" }, ...categories].map((option) => (
             <button
-              key={option.value}
+              key={option.id}
               type="button"
-              onClick={() => updateParams({ kind: option.value })}
-              className={defaultKind === option.value ? "pill-active" : "pill"}
+              onClick={() => updateParams({ cat: option.id })}
+              className={defaultCategory === option.id ? "pill-active" : "pill"}
             >
-              {option.label}
+              {option.name}
             </button>
           ))}
         </div>

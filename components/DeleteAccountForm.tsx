@@ -27,7 +27,7 @@ export default function DeleteAccountForm() {
         triggerLabel="Delete my account"
         triggerClassName="btn-danger"
         title="Delete your account?"
-        message="This permanently deletes your account, all of your collections, items, photos and sales, and cancels any subscription. It cannot be undone."
+        message="This permanently deletes your account, all of your inventories, items, photos and sales, and cancels any subscription. It cannot be undone."
         confirmLabel="Delete forever"
         danger
         requireText="DELETE"

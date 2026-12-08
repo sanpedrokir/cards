@@ -21,7 +21,7 @@ export default function CollectionSwitcher({
         isSwitching ? "opacity-60" : ""
       }`}
       role="tablist"
-      aria-label="Collections"
+      aria-label="Inventories"
     >
       {collections.map((c, i) => {
         const active = c.id === activeId;
@@ -78,7 +78,7 @@ export default function CollectionSwitcher({
           <circle cx="16" cy="7" r="2.2" stroke="currentColor" strokeWidth={1.8} />
           <circle cx="8" cy="17" r="2.2" stroke="currentColor" strokeWidth={1.8} />
         </svg>
-        Manage collections
+        Manage inventories
       </Link>
     </div>
   );

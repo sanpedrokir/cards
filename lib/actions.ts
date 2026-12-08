@@ -25,6 +25,12 @@ import { toItemKind, type ItemKind, itemNoun, KIND_INFO } from "./item-kinds";
 import {
   convertCurrency,
   createCollection,
+  createCategory,
+  renameCategory,
+  deleteCategory,
+  getCategory,
+  MAX_CATEGORIES,
+  MAX_CATEGORY_NAME_LENGTH,
   deleteAllUserData,
   deleteCard,
   deleteCollection,
@@ -379,7 +385,7 @@ export async function changeCurrencyAction(
     rate
   );
   if (!converted) {
-    return { error: "This collection was just converted. Refresh to see the new currency." };
+    return { error: "This inventory was just converted. Refresh to see the new currency." };
   }
 
   revalidateInvestmentPaths();
@@ -393,7 +399,15 @@ export async function purchaseCard(
 ): Promise<FormState> {
   const userId = await requirePageUserId();
   const short = (field: string) => textField(formData, field)?.slice(0, MAX_TEXT_LENGTH);
-  const kind = toItemKind(formData.get("kind"));
+  // The user's own category decides which fields apply (its style).
+  const categoryId = textField(formData, "categoryId");
+  const itemCategory = categoryId
+    ? await getCategory(userId, categoryId).catch(() => null)
+    : null;
+  if (!itemCategory) {
+    return { error: "Pick a category first." };
+  }
+  const kind = itemCategory.style;
   const graded = KIND_INFO[kind].graded;
   const name = short("name");
   // Optional: a card with no price entered is treated as costing nothing.
@@ -433,6 +447,7 @@ export async function purchaseCard(
   const card: Card = {
     id,
     kind,
+    categoryId: itemCategory.id,
     name,
     purchasePrice,
     purchaseDate,
@@ -464,7 +479,7 @@ export async function purchaseCard(
   }
   if (result === "card-limit-reached") {
     return {
-      error: `Free accounts can add up to ${FREE_CARDS_PER_COLLECTION} items per collection. Subscribe to add more.`,
+      error: `Free accounts can add up to ${FREE_CARDS_PER_COLLECTION} items per inventory. Subscribe to add more.`,
       upgrade: true,
     };
   }
@@ -627,12 +642,12 @@ function collectionNameError(
   name: string | undefined,
   existingNames: string[]
 ): string | null {
-  if (!name) return "Enter a collection name.";
+  if (!name) return "Enter an inventory name.";
   if (name.length > MAX_COLLECTION_NAME_LENGTH) {
-    return `Collection names can be up to ${MAX_COLLECTION_NAME_LENGTH} characters.`;
+    return `Inventory names can be up to ${MAX_COLLECTION_NAME_LENGTH} characters.`;
   }
   if (existingNames.some((n) => n.toLowerCase() === name.toLowerCase())) {
-    return "You already have a collection with that name.";
+    return "You already have an inventory with that name.";
   }
   return null;
 }
@@ -646,12 +661,12 @@ export async function createCollectionAction(
   const { collections } = await getCollectionContext(userId);
 
   const error = collectionNameError(name, collections.map((c) => c.name));
-  if (error || !name) return { error: error ?? "Enter a collection name." };
+  if (error || !name) return { error: error ?? "Enter an inventory name." };
 
   const result = await createCollection(userId, name, await getCollectionLimit(userId));
   if (!result.ok) {
     return {
-      error: "Free accounts can have up to 2 collections. Subscribe for unlimited collections.",
+      error: "Free accounts can have up to 2 inventories. Subscribe for unlimited inventories.",
     };
   }
   await rememberActiveCollection(result.id);
@@ -670,14 +685,14 @@ export async function renameCollectionAction(
   const { collections } = await getCollectionContext(userId);
 
   if (!collectionId || !collections.some((c) => c.id === collectionId)) {
-    return { error: "Collection not found." };
+    return { error: "Inventory not found." };
   }
 
   const error = collectionNameError(
     name,
     collections.filter((c) => c.id !== collectionId).map((c) => c.name)
   );
-  if (error || !name) return { error: error ?? "Enter a collection name." };
+  if (error || !name) return { error: error ?? "Enter an inventory name." };
 
   await renameCollection(userId, collectionId, name);
 
@@ -697,7 +712,7 @@ export async function setCollectionIconAction(
   const { collections } = await getCollectionContext(userId);
 
   if (!collectionId || !collections.some((c) => c.id === collectionId)) {
-    return { error: "Collection not found." };
+    return { error: "Inventory not found." };
   }
   if (!(file instanceof File) || file.size === 0) {
     return { error: "Choose a picture first." };
@@ -730,7 +745,7 @@ export async function setCollectionIconAction(
   const result = await setCollectionIcon(userId, collectionId, url);
   if (!result.ok) {
     await del(url).catch(() => {});
-    return { error: "Collection not found." };
+    return { error: "Inventory not found." };
   }
   if (result.previous?.startsWith("https://")) {
     await del(result.previous).catch(() => {});
@@ -989,6 +1004,66 @@ async function ebayWorth(query: string, currency: string): Promise<number | null
     }
   }
   return Math.round(value * 100) / 100;
+}
+
+function categoryNameError(name: string | undefined): string | null {
+  if (!name) return "Enter a category name.";
+  if (name.length > MAX_CATEGORY_NAME_LENGTH) {
+    return `Category names can be up to ${MAX_CATEGORY_NAME_LENGTH} characters.`;
+  }
+  return null;
+}
+
+function revalidateCategoryPaths() {
+  revalidatePath("/collections");
+  revalidatePath("/cards/new");
+  revalidatePath("/cards");
+}
+
+export async function createCategoryAction(
+  _prevState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const userId = await requirePageUserId();
+  const name = textField(formData, "name");
+  const error = categoryNameError(name);
+  if (error || !name) return { error: error ?? "Enter a category name." };
+
+  const result = await createCategory(userId, name);
+  if (result === "duplicate") return { error: "You already have a category with that name." };
+  if (result === "limit-reached") {
+    return { error: `You can have up to ${MAX_CATEGORIES} categories.` };
+  }
+  revalidateCategoryPaths();
+  return {};
+}
+
+export async function renameCategoryAction(
+  _prevState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const userId = await requirePageUserId();
+  const id = textField(formData, "categoryId");
+  const name = textField(formData, "name");
+  const error = categoryNameError(name);
+  if (error || !name) return { error: error ?? "Enter a category name." };
+  if (!id) return { error: "Category not found." };
+
+  const result = await renameCategory(userId, id, name);
+  if (result === "duplicate") return { error: "You already have a category with that name." };
+  if (result !== "ok") return { error: "Category not found." };
+  revalidateCategoryPaths();
+  return {};
+}
+
+export async function deleteCategoryAction(categoryId: string): Promise<FormState> {
+  const userId = await requirePageUserId();
+  const result = await deleteCategory(userId, categoryId);
+  if (result === "in-use") {
+    return { error: "Move or delete the items in this category first." };
+  }
+  revalidateCategoryPaths();
+  return {};
 }
 
 export async function checkEbayPrice(cardId: string): Promise<EbayPriceEstimate> {

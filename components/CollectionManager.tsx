@@ -167,11 +167,11 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
     return (
       <div className="surface space-y-2 p-4">
         <p className="text-sm font-medium text-slate-900 dark:text-white">
-          Collection limit reached
+          Inventory limit reached
         </p>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Free accounts can have up to {limit} collections. Subscribe for
-          unlimited collections.
+          Free accounts can have up to {limit} inventories. Subscribe for
+          unlimited inventories.
         </p>
         <Link href="/pricing" className="btn-primary-sm">
           See plans
@@ -183,7 +183,7 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
   return (
     <form action={formAction} className="surface space-y-2 p-3">
       <label htmlFor="new-collection-name" className="label-field">
-        New collection
+        New inventory
       </label>
       <div className="flex items-center gap-2">
         <input
@@ -192,7 +192,7 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
           type="text"
           required
           maxLength={40}
-          placeholder="e.g. Pokemon cards, Handbags"
+          placeholder="e.g. Shop stock, Personal"
           className="input-field mt-0 py-2"
         />
         <SubmitButton small>Add</SubmitButton>
@@ -245,7 +245,7 @@ function CollectionRow({
             required
             maxLength={40}
             defaultValue={collection.name}
-            aria-label="Collection name"
+            aria-label="Inventory name"
             autoFocus
             onFocus={(e) => e.currentTarget.select()}
             onKeyDown={(e) => {
@@ -279,7 +279,7 @@ function CollectionRow({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-slate-500 dark:text-slate-400">
-          {collection.cardCount} {collection.cardCount === 1 ? "card" : "cards"}
+          {collection.cardCount} {collection.cardCount === 1 ? "item" : "items"}
           {isActive && (
             <span className="ml-2 font-semibold text-amber-700 dark:text-amber-400">
               · Current
@@ -315,8 +315,8 @@ function CollectionRow({
                 triggerLabel="Delete"
                 triggerClassName="text-sm font-medium text-rose-600 underline-offset-2 hover:underline dark:text-rose-400"
                 title={`Delete "${collection.name}"?`}
-                message={`This permanently deletes the collection and all ${collection.cardCount} of its cards, sales and budget. This cannot be undone.`}
-                confirmLabel="Delete collection"
+                message={`This permanently deletes the inventory and all ${collection.cardCount} of its items, sales and budget. This cannot be undone.`}
+                confirmLabel="Delete inventory"
                 danger
               />
             </form>
