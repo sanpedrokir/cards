@@ -56,7 +56,7 @@ export default function DashboardHero({
 
       <div className="relative">
         <p className="truncate text-xs font-semibold uppercase tracking-wider text-emerald-200/80">
-          {name} · Total profit
+          {name} · Total P/L
         </p>
         <p
           className={`mt-1 text-4xl font-extrabold tabular-nums tracking-tight [text-shadow:0_2px_12px_rgba(0,0,0,0.45)] ${
