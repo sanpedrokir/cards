@@ -138,3 +138,6 @@ CREATE INDEX IF NOT EXISTS cards_category_id_idx ON cards (category_id);
 -- Inventory type: 'card' (photo scan, grading) or 'other' (comics and other
 -- collectibles, no scan).
 ALTER TABLE collections ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'card';
+
+-- When the item was marked as listed on Carousell (null: not listed).
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS listed_at TIMESTAMPTZ;

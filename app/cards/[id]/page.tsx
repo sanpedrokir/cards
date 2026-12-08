@@ -9,6 +9,7 @@ import DeleteCardButton from "@/components/DeleteCardButton";
 import SaleCelebration from "@/components/SaleCelebration";
 import EditableAmount from "@/components/EditableAmount";
 import CardImage from "@/components/CardImage";
+import CarousellButton from "@/components/CarousellButton";
 import { updateCardPurchasePriceAction } from "@/lib/actions";
 import { KIND_INFO } from "@/lib/item-kinds";
 
@@ -46,6 +47,19 @@ export default async function CardDetailPage({
         ] as Array<[string, string | undefined]>)
       : []),
   ];
+
+  // A ready-to-paste Carousell listing built from the item's details.
+  const title = [card.name, info.graded && card.gradingCompany && card.grade && card.grade !== "0"
+    ? `${card.gradingCompany} ${card.grade}`
+    : undefined].filter(Boolean).join(" ");
+  const listingText = [
+    title,
+    "",
+    ...details
+      .filter(([label, value]) => value && label !== "Category")
+      .map(([label, value]) => `${label}: ${value}`),
+    ...(card.notes ? ["", card.notes] : []),
+  ].join("\n");
 
   return (
     <div className="mx-auto max-w-lg space-y-5">
@@ -195,6 +209,10 @@ export default async function CardDetailPage({
 
         <DeleteCardButton cardId={card.id} cardName={card.name} />
       </div>
+
+      {card.status === "available" && (
+        <CarousellButton cardId={card.id} listingText={listingText} listedAt={card.listedAt} />
+      )}
     </div>
   );
 }
