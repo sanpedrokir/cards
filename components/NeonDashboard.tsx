@@ -142,38 +142,34 @@ function StatCard({
   );
 }
 
-// The neon "V" artwork in the profit card.
+// The official Vaulted "V" (public/hero-v.webp, cut from the app icon) in the
+// profit card. Its black background is blended away ("screen") and the edges
+// feathered, so only the glowing 3D ribbon shows; a neon wave runs under it.
 function NeonV() {
   return (
-    <svg viewBox="0 0 200 140" className="h-full w-full" aria-hidden="true">
-      <defs>
-        <linearGradient id="vLeft" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#22d3ee" />
-          <stop offset="1" stopColor="#3b5bfd" />
-        </linearGradient>
-        <linearGradient id="vRight" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e879f9" />
-          <stop offset="1" stopColor="#6d4dff" />
-        </linearGradient>
-        <linearGradient id="vWave" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#2ef08a" stopOpacity="0" />
-          <stop offset="0.5" stopColor="#2ef08a" />
-          <stop offset="1" stopColor="#8b5cf6" stopOpacity="0.8" />
-        </linearGradient>
-        <filter id="vGlow" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="6" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-      <g filter="url(#vGlow)">
-        <path d="M30 12h42l40 88-20 28Z" fill="url(#vLeft)" opacity="0.95" />
-        <path d="M188 12h-44l-52 116 22-4Z" fill="url(#vRight)" opacity="0.95" />
-      </g>
-      <path d="M0 132c40-4 70-30 104-24s56 22 96 2" stroke="url(#vWave)" strokeWidth="3" fill="none" filter="url(#vGlow)" />
-    </svg>
+    <div className="relative h-full w-full">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/hero-v.webp"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full object-contain object-right-top mix-blend-screen"
+        style={{
+          maskImage: "radial-gradient(ellipse 70% 75% at 55% 45%, #000 55%, transparent 100%)",
+          WebkitMaskImage: "radial-gradient(ellipse 70% 75% at 55% 45%, #000 55%, transparent 100%)",
+        }}
+      />
+      <svg viewBox="0 0 200 40" preserveAspectRatio="none" className="absolute -left-6 bottom-1 h-8 w-[115%]" aria-hidden="true">
+        <defs>
+          <linearGradient id="vWave" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#2ef08a" stopOpacity="0" />
+            <stop offset="0.45" stopColor="#2ef08a" />
+            <stop offset="1" stopColor="#8b5cf6" stopOpacity="0.7" />
+          </linearGradient>
+        </defs>
+        <path d="M0 32c40-2 70-22 104-17s56 16 96 1" stroke="url(#vWave)" strokeWidth="2.5" fill="none" style={{ filter: "drop-shadow(0 0 4px rgba(46,240,138,0.8))" }} />
+      </svg>
+    </div>
   );
 }
 
@@ -299,7 +295,7 @@ export default function NeonDashboard({
       {/* Total P/L */}
       <div className="rounded-3xl bg-gradient-to-r from-emerald-400/80 via-sky-500/60 to-fuchsia-500/80 p-[1.5px] shadow-[0_0_30px_rgba(46,240,138,0.18)]">
         <div className="relative overflow-hidden rounded-[calc(1.5rem-1.5px)] bg-gradient-to-br from-[#0b1a3a] via-[#0a1433] to-[#0d0f35] p-5 sm:p-6">
-          <div className="pointer-events-none absolute -right-3 -top-1 h-[78%] w-[38%] opacity-75 sm:h-full sm:w-[36%] sm:opacity-90">
+          <div className="pointer-events-none absolute right-0 top-0 h-full w-[44%] sm:w-[38%]">
             <NeonV />
           </div>
           <div className="relative">
