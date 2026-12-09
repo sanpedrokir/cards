@@ -138,7 +138,7 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
 
   // Chart geometry, in CSS pixels.
   const H = W > 600 ? 240 : 190;
-  const left = 46;
+  const left = 56;
   const right = 10;
   const top = 12;
   const bottom = 26;
