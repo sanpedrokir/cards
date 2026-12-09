@@ -16,6 +16,7 @@ export default function ItemFields({
   initialKind,
   scan = true,
   priceRequired = false,
+  detailsOpen = true,
   onScanningChange,
 }: {
   prefix?: string;
@@ -23,6 +24,8 @@ export default function ItemFields({
   // false: the photo is just attached, nothing is read from it.
   scan?: boolean;
   priceRequired?: boolean;
+  // Whether "More details" starts open (a scan opens it either way).
+  detailsOpen?: boolean;
   onScanningChange?: (scanning: boolean) => void;
 }) {
   const { getToken } = useAuth();
@@ -241,7 +244,7 @@ export default function ItemFields({
         </div>
       </fieldset>
 
-      <details ref={detailsRef} open className="group rounded-xl border border-slate-200 dark:border-white/10">
+      <details ref={detailsRef} open={detailsOpen} className="group rounded-xl border border-slate-200 dark:border-white/10">
         <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-300">
           More details (optional)
         </summary>

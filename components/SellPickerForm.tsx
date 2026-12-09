@@ -145,6 +145,7 @@ export default function SellPickerForm({
             prefix="trade_"
             initialKind={tradeKind}
             priceRequired
+            detailsOpen={false}
             onScanningChange={setIsScanning}
           />
         </div>
