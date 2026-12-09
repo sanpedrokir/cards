@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { todayIso } from "@/lib/format";
 import type { Card } from "@/lib/types";
 
@@ -109,6 +109,17 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
   const [range, setRange] = useState<Range>("30d");
   const [hover, setHover] = useState<number | null>(null);
   const data = useMemo(() => buckets(cards, range), [cards, range]);
+  // Draw at the real on-screen width so labels stay the same size on phones
+  // and tablets (a fixed viewBox would blow the text up on wide screens).
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(360);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const compact = useMemo(
     () =>
@@ -125,9 +136,8 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
     [currency]
   );
 
-  // Chart geometry (SVG units; the SVG scales to the card's width).
-  const W = 360;
-  const H = 190;
+  // Chart geometry, in CSS pixels.
+  const H = W > 600 ? 240 : 190;
   const left = 46;
   const right = 10;
   const top = 12;
@@ -144,7 +154,10 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
   const area = `${line} L${x(data.length - 1)},${top + plotH} L${x(0)},${top + plotH} Z`;
   const hasSales = data.some((d) => d.value > 0);
   const total = data.reduce((s, d) => s + d.value, 0);
-  const xLabels = [0, Math.floor((data.length - 1) / 2), data.length - 1];
+  const xLabels =
+    W > 600
+      ? [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (data.length - 1)))
+      : [0, Math.floor((data.length - 1) / 2), data.length - 1];
   // Markers on sale days (and the latest point), so a long range isn't a row of beads.
   const showDot = (i: number) => data[i].value > 0 || i === data.length - 1;
 
@@ -195,7 +208,7 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
         {hasSales ? "" : " (no sales in this period yet)"}
       </p>
 
-      <div className="relative mt-2">
+      <div ref={boxRef} className="relative mt-2">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="block h-auto w-full touch-pan-y select-none"
@@ -216,7 +229,7 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
           {ticks.map((t) => (
             <g key={t}>
               <line x1={left} x2={W - right} y1={y(t)} y2={y(t)} stroke="#22306a" strokeWidth={1} strokeDasharray={t === 0 ? undefined : "3 4"} />
-              <text x={left - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" fontSize={10} fill="#94a3b8">
+              <text x={left - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" fontSize={11} fill="#94a3b8">
                 {compact.format(t)}
               </text>
             </g>
@@ -226,8 +239,8 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
               key={`${i}-${n}`}
               x={x(i)}
               y={H - 8}
-              textAnchor={n === 0 ? "start" : n === 2 ? "end" : "middle"}
-              fontSize={10}
+              textAnchor={n === 0 ? "start" : n === xLabels.length - 1 ? "end" : "middle"}
+              fontSize={11}
               fill="#94a3b8"
             >
               {data[i].label}
