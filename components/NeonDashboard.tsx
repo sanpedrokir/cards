@@ -153,10 +153,10 @@ function NeonV() {
         src="/hero-v.webp"
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-contain object-right-top mix-blend-screen"
+        className="absolute right-0 top-0 h-full w-auto max-w-full object-contain mix-blend-screen"
         style={{
-          maskImage: "radial-gradient(ellipse 70% 75% at 55% 45%, #000 55%, transparent 100%)",
-          WebkitMaskImage: "radial-gradient(ellipse 70% 75% at 55% 45%, #000 55%, transparent 100%)",
+          maskImage: "radial-gradient(ellipse 58% 62% at 50% 48%, #000 60%, transparent 100%)",
+          WebkitMaskImage: "radial-gradient(ellipse 58% 62% at 50% 48%, #000 60%, transparent 100%)",
         }}
       />
       <svg viewBox="0 0 200 40" preserveAspectRatio="none" className="absolute -left-6 bottom-1 h-8 w-[115%]" aria-hidden="true">
