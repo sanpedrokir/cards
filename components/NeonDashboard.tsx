@@ -133,8 +133,8 @@ function StatCard({
   return (
     <div className="surface min-w-0 p-3 sm:p-4">
       {chip}
-      <p className="mt-2 text-[13px] text-slate-300">{label}</p>
-      <div className="break-words text-[15px] font-bold leading-tight tabular-nums text-white sm:text-xl">
+      <p className="mt-2 text-[12px] leading-tight text-slate-300 sm:text-[13px]">{label}</p>
+      <div className="text-[14px] font-bold leading-tight tracking-tight tabular-nums text-white [overflow-wrap:normal] sm:text-xl">
         {value}
       </div>
       {footer && <div className="mt-1">{footer}</div>}
@@ -183,7 +183,7 @@ function Donut({ inStock, sold }: { inStock: number; sold: number }) {
   const c = 2 * Math.PI * r;
   const stockLen = total ? (inStock / total) * c : 0;
   return (
-    <div className="relative h-32 w-32 shrink-0">
+    <div className="relative h-28 w-28 shrink-0 sm:h-32 sm:w-32">
       <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
         <circle cx="50" cy="50" r={r} stroke="#16234d" strokeWidth="9" fill="none" />
         {total > 0 && (
@@ -279,7 +279,7 @@ export default function NeonDashboard({
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="appearance-none bg-transparent pr-7 text-base text-slate-200 focus:outline-none [&>option]:bg-slate-800 [&>option]:text-white"
+            className="field-sizing-content appearance-none bg-transparent pr-7 text-base text-slate-200 focus:outline-none [&>option]:bg-slate-800 [&>option]:text-white"
           >
             {periods.map((p) => (
               <option key={p} value={p}>
@@ -299,13 +299,13 @@ export default function NeonDashboard({
       {/* Total P/L */}
       <div className="rounded-3xl bg-gradient-to-r from-emerald-400/80 via-sky-500/60 to-fuchsia-500/80 p-[1.5px] shadow-[0_0_30px_rgba(46,240,138,0.18)]">
         <div className="relative overflow-hidden rounded-[calc(1.5rem-1.5px)] bg-gradient-to-br from-[#0b1a3a] via-[#0a1433] to-[#0d0f35] p-5 sm:p-6">
-          <div className="pointer-events-none absolute -right-2 top-0 h-full w-[48%] opacity-90 sm:w-[40%]">
+          <div className="pointer-events-none absolute -right-3 -top-1 h-[78%] w-[38%] opacity-75 sm:h-full sm:w-[36%] sm:opacity-90">
             <NeonV />
           </div>
           <div className="relative">
-            <p className="text-xl font-bold text-white">Total P/L</p>
+            <p className="relative text-xl font-bold text-white">Total P/L</p>
             <p
-              className={`mt-1 text-4xl font-extrabold tabular-nums tracking-tight sm:text-5xl ${
+              className={`relative mt-1 text-[2.1rem] font-extrabold leading-tight tabular-nums tracking-tight sm:text-5xl ${
                 plPositive
                   ? "text-emerald-400 [text-shadow:0_0_18px_rgba(46,240,138,0.45)]"
                   : "text-rose-400 [text-shadow:0_0_18px_rgba(251,113,133,0.4)]"
@@ -361,7 +361,7 @@ export default function NeonDashboard({
           chip={<IconChip tone="teal"><CoinsIcon /></IconChip>}
           footer={
             investmentAmount === 0 ? (
-              <span className="text-[11px] text-slate-400">Tap ✏️ to set your budget</span>
+              <span className="text-[11px] leading-tight text-slate-400">Tap the pencil to set</span>
             ) : null
           }
         />
@@ -375,9 +375,9 @@ export default function NeonDashboard({
             <path d="m9 6 6 6-6 6" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
-        <div className="mt-3 flex items-center gap-4">
+        <div className="mt-3 flex items-center gap-3 sm:gap-4">
           <Donut inStock={inStock} sold={soldAll} />
-          <div className="min-w-0 flex-1 divide-y divide-[#22306a] border-l border-[#22306a] pl-4">
+          <div className="min-w-0 flex-1 divide-y divide-[#22306a] border-l border-[#22306a] pl-3 sm:pl-4">
             <Row icon={<BoxIcon />} label="In Stock" value={inStock.toLocaleString()} />
             <Row
               icon={<TagIcon />}
@@ -398,10 +398,10 @@ export default function NeonDashboard({
 
 function Row({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3 py-2.5">
+    <div className="flex items-center gap-2 py-2.5 sm:gap-3">
       <span className="text-emerald-400">{icon}</span>
-      <span className="min-w-0 flex-1 truncate text-sm text-slate-200">{label}</span>
-      <span className="shrink-0 text-base font-bold tabular-nums text-white">{value}</span>
+      <span className="min-w-0 flex-1 text-[13px] leading-tight text-slate-200 sm:text-sm">{label}</span>
+      <span className="shrink-0 text-[15px] font-bold tabular-nums text-white sm:text-base">{value}</span>
     </div>
   );
 }
