@@ -92,7 +92,8 @@ export default function PrivacyPage() {
         </h2>
         <p>
           You can permanently delete your account and all of your data at any
-          time from inside the app: open Account and tap Delete my account.
+          time from inside the app: open Account, tap the Delete account link at
+          the bottom, then tap Delete my account.
           You can also email us using the address below and we will delete it
           for you. See also our{" "}
           <a href="/support" className="font-medium text-amber-700 dark:text-amber-400">
