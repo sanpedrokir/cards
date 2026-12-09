@@ -614,6 +614,8 @@ export async function upsertInvestment(
     INSERT INTO investment (user_id, collection_id, amount, currency, investment_date, notes)
     VALUES (${userId}, ${collectionId}, ${data.amount}, ${data.currency}, ${data.date}, ${data.notes ?? null})
     ON CONFLICT (collection_id) DO UPDATE SET
+      src_amount = CASE WHEN investment.amount = EXCLUDED.amount AND investment.currency = EXCLUDED.currency THEN investment.src_amount ELSE NULL END,
+      src_currency = CASE WHEN investment.amount = EXCLUDED.amount AND investment.currency = EXCLUDED.currency THEN investment.src_currency ELSE NULL END,
       amount = EXCLUDED.amount,
       currency = EXCLUDED.currency,
       investment_date = EXCLUDED.investment_date,
@@ -696,7 +698,8 @@ export async function updateCardPurchasePrice(
   newPrice: number
 ): Promise<UpdatePriceResult> {
   const rows = await sql`
-    UPDATE cards SET purchase_price = ${newPrice}
+    UPDATE cards SET purchase_price = ${newPrice},
+      src_currency = NULL, src_purchase_price = NULL, src_sale_price = NULL, src_fees = NULL
     WHERE id = ${cardId} AND user_id = ${userId} AND status <> 'sold'
     RETURNING id
   `;
@@ -731,41 +734,94 @@ export async function updateCardEstimatedValue(
   return rows.length > 0;
 }
 
-// Converts every stored amount in one collection (its investment + every
-// card's purchase/sale price and fees) to a new currency by multiplying by `rate`,
-// in one transaction so the currency label and the amounts it labels never
-// go out of sync partway through.
+// Converts every stored amount in one collection (its budget and every
+// card's purchase/sale price and fees) to a new currency, in one transaction so
+// the currency label and the amounts it labels never go out of sync.
+//
+// Each row keeps its amounts as first entered (src_*) and is always converted
+// from those, so switching SGD -> EUR -> SGD gives back the exact SGD amounts
+// instead of drifting a cent each time. `ratesTo` is getExchangeRates(toCurrency).
 //
 // Returns false (changing nothing) if the collection is no longer in
-// `fromCurrency`, e.g. a double-click or second tab already converted it --
-// otherwise the same conversion would be applied twice.
+// `fromCurrency`, e.g. a double-click or second tab already converted it.
 export async function convertCurrency(
   userId: string,
   collectionId: string,
   fromCurrency: string,
   toCurrency: string,
-  rate: number
+  ratesTo: Record<string, number>
 ): Promise<boolean> {
   const client = await pool.connect();
+  const factor = (c: string) => {
+    const r = ratesTo[c];
+    if (typeof r !== "number" || !(r > 0)) throw new Error(`No exchange rate for ${c}.`);
+    return 1 / r;
+  };
 
   try {
     await client.query("BEGIN");
-    const converted = await client.query(
-      `UPDATE investment SET currency = $1, amount = ROUND(amount * $2, 2) WHERE user_id = $3 AND collection_id = $4 AND currency = $5`,
-      [toCurrency, rate, userId, collectionId, fromCurrency]
+    // Remember the originals on rows that don't have them yet.
+    const marked = await client.query(
+      `UPDATE investment SET
+        src_amount = CASE WHEN src_currency IS NULL THEN amount ELSE src_amount END,
+        src_currency = COALESCE(src_currency, currency)
+      WHERE user_id = $1 AND collection_id = $2 AND currency = $3`,
+      [userId, collectionId, fromCurrency]
     );
-    if (converted.rowCount === 0) {
+    if (marked.rowCount === 0) {
       await client.query("ROLLBACK");
       return false;
     }
     await client.query(
       `UPDATE cards SET
-        purchase_price = ROUND(purchase_price * $1, 2),
+        src_purchase_price = CASE WHEN src_currency IS NULL THEN purchase_price ELSE src_purchase_price END,
+        src_sale_price = CASE WHEN src_currency IS NULL THEN sale_price ELSE src_sale_price END,
+        src_fees = CASE WHEN src_currency IS NULL THEN fees ELSE src_fees END,
         estimated_value = CASE WHEN estimated_value IS NOT NULL THEN ROUND(estimated_value * $1, 2) ELSE NULL END,
-        sale_price = CASE WHEN sale_price IS NOT NULL THEN ROUND(sale_price * $1, 2) ELSE NULL END,
-        fees = CASE WHEN fees IS NOT NULL THEN ROUND(fees * $1, 2) ELSE NULL END
-      WHERE user_id = $2 AND collection_id = $3`,
-      [rate, userId, collectionId]
+        src_currency = COALESCE(src_currency, $2)
+      WHERE user_id = $3 AND collection_id = $4`,
+      [factor(fromCurrency), fromCurrency, userId, collectionId]
+    );
+
+    const sources = await client.query(
+      `SELECT src_currency FROM cards WHERE user_id = $1 AND collection_id = $2 AND src_currency IS NOT NULL
+       UNION SELECT src_currency FROM investment WHERE user_id = $1 AND collection_id = $2 AND src_currency IS NOT NULL`,
+      [userId, collectionId]
+    );
+    for (const { src_currency: c } of sources.rows as { src_currency: string }[]) {
+      if (c === toCurrency) {
+        // Back in the original currency: restore the exact amounts.
+        await client.query(
+          `UPDATE cards SET purchase_price = src_purchase_price, sale_price = src_sale_price, fees = src_fees,
+            src_currency = NULL, src_purchase_price = NULL, src_sale_price = NULL, src_fees = NULL
+          WHERE user_id = $1 AND collection_id = $2 AND src_currency = $3`,
+          [userId, collectionId, c]
+        );
+        await client.query(
+          `UPDATE investment SET amount = src_amount, src_currency = NULL, src_amount = NULL
+          WHERE user_id = $1 AND collection_id = $2 AND src_currency = $3`,
+          [userId, collectionId, c]
+        );
+      } else {
+        const f = factor(c);
+        await client.query(
+          `UPDATE cards SET
+            purchase_price = ROUND(src_purchase_price * $1, 2),
+            sale_price = CASE WHEN src_sale_price IS NOT NULL THEN ROUND(src_sale_price * $1, 2) ELSE NULL END,
+            fees = CASE WHEN src_fees IS NOT NULL THEN ROUND(src_fees * $1, 2) ELSE NULL END
+          WHERE user_id = $2 AND collection_id = $3 AND src_currency = $4`,
+          [f, userId, collectionId, c]
+        );
+        await client.query(
+          `UPDATE investment SET amount = ROUND(src_amount * $1, 2)
+          WHERE user_id = $2 AND collection_id = $3 AND src_currency = $4`,
+          [f, userId, collectionId, c]
+        );
+      }
+    }
+    await client.query(
+      "UPDATE investment SET currency = $1 WHERE user_id = $2 AND collection_id = $3",
+      [toCurrency, userId, collectionId]
     );
     await client.query("COMMIT");
     return true;
@@ -792,7 +848,8 @@ export async function markCardSold(userId: string, id: string, sale: Sale): Prom
       buyer = ${sale.buyer ?? null},
       channel = ${sale.channel ?? null},
       fees = ${sale.fees ?? null},
-      sale_notes = ${sale.notes ?? null}
+      sale_notes = ${sale.notes ?? null},
+      src_currency = NULL, src_purchase_price = NULL, src_sale_price = NULL, src_fees = NULL
     WHERE id = ${id} AND user_id = ${userId} AND status <> 'sold'
     RETURNING id
   `;

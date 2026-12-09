@@ -141,3 +141,13 @@ ALTER TABLE collections ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'car
 
 -- When the item was marked as listed on Carousell (null: not listed).
 ALTER TABLE cards ADD COLUMN IF NOT EXISTS listed_at TIMESTAMPTZ;
+
+-- Currency switching keeps the amounts as first entered (src_*), so converting
+-- back to the original currency restores them exactly instead of drifting by
+-- rounding and rate differences. NULL src_currency = current values are the original.
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS src_currency TEXT;
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS src_purchase_price NUMERIC(14, 2);
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS src_sale_price NUMERIC(14, 2);
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS src_fees NUMERIC(14, 2);
+ALTER TABLE investment ADD COLUMN IF NOT EXISTS src_currency TEXT;
+ALTER TABLE investment ADD COLUMN IF NOT EXISTS src_amount NUMERIC(14, 2);

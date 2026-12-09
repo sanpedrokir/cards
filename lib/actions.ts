@@ -3,7 +3,6 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import sharp from "sharp";
 import { put, del } from "@vercel/blob";
@@ -18,7 +17,7 @@ import {
   resolveCollectionId,
 } from "./collections";
 import { getStripe, getAppUrl } from "./stripe";
-import { getExchangeRate } from "./exchange-rates";
+import { getExchangeRates } from "./exchange-rates";
 import { cropToCard, cropToKnownBox } from "./card-crop";
 import { toItemKind, type ItemKind, itemNoun, KIND_INFO } from "./item-kinds";
 import {
@@ -31,7 +30,6 @@ import {
   deleteCollection,
   FREE_CARDS_PER_COLLECTION,
   getCardById,
-  getCards,
   getInvestment,
   getSubscription,
   countUserCards,
@@ -42,7 +40,6 @@ import {
   renameCollection,
   setCollectionIcon,
   setSubscriptionGateEnabled,
-  updateCardEstimatedValue,
   updateCardPurchasePrice,
   upsertInvestment,
   upsertSubscriptionCustomer,
@@ -54,8 +51,6 @@ import type { FormState } from "./form-state";
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
 const MAX_COLLECTION_NAME_LENGTH = 40;
-const MAX_WORTH_REFRESH = 40;
-const WORTH_CONCURRENCY = 4;
 
 function revalidateInvestmentPaths() {
   revalidatePath("/");
@@ -92,7 +87,8 @@ function isCurrency(value: string): boolean {
 
 // Keeps free-text fields to a sane size.
 const MAX_TEXT_LENGTH = 500;
-const MAX_AMOUNT = 100_000_000;
+// High enough for currencies like IDR and KRW; the columns hold up to ~1e12.
+const MAX_AMOUNT = 10_000_000_000;
 
 function textField(formData: FormData, name: string): string | undefined {
   const raw = formData.get(name);
@@ -412,9 +408,9 @@ export async function changeCurrencyAction(
     return { error: `You're already using ${toCurrency}.` };
   }
 
-  let rate: number;
+  let rates: Record<string, number>;
   try {
-    rate = await getExchangeRate(investment.currency, toCurrency);
+    rates = await getExchangeRates(toCurrency);
   } catch {
     return {
       error: "Couldn't fetch today's exchange rate. Please try again in a moment.",
@@ -426,7 +422,7 @@ export async function changeCurrencyAction(
     collectionId,
     investment.currency,
     toCurrency,
-    rate
+    rates
   );
   if (!converted) {
     return { error: "This inventory was just converted. Refresh to see the new currency." };

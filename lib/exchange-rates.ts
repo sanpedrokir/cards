@@ -4,10 +4,11 @@ import "server-only";
 // an occasional bulk currency conversion (not real-time trading).
 const EXCHANGE_RATE_API_BASE = "https://open.er-api.com/v6/latest";
 
-export async function getExchangeRate(from: string, to: string): Promise<number> {
-  if (from === to) return 1;
-
-  const res = await fetch(`${EXCHANGE_RATE_API_BASE}/${encodeURIComponent(from)}`, {
+// How many units of each currency one unit of `base` buys, e.g. for base EUR
+// { SGD: 1.5, USD: 1.1, ... }. To turn an amount in currency C into `base`,
+// divide by rates[C].
+export async function getExchangeRates(base: string): Promise<Record<string, number>> {
+  const res = await fetch(`${EXCHANGE_RATE_API_BASE}/${encodeURIComponent(base)}`, {
     cache: "no-store",
     signal: AbortSignal.timeout(8_000),
   });
@@ -16,14 +17,9 @@ export async function getExchangeRate(from: string, to: string): Promise<number>
   }
 
   const data = await res.json();
-  if (data?.result !== "success") {
+  if (data?.result !== "success" || typeof data?.rates !== "object") {
     throw new Error("Exchange rate service returned an error.");
   }
 
-  const rate = data?.rates?.[to];
-  if (typeof rate !== "number") {
-    throw new Error(`No exchange rate available from ${from} to ${to}.`);
-  }
-
-  return rate;
+  return { ...data.rates, [base]: 1 };
 }

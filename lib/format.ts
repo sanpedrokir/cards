@@ -7,6 +7,11 @@ export const CURRENCIES = [
   "AUD",
   "MYR",
   "HKD",
+  "IDR",
+  "AED",
+  "THB",
+  "KRW",
+  "CHF",
 ] as const;
 
 export const SALE_CHANNELS = [
