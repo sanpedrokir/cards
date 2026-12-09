@@ -162,7 +162,6 @@ export default function SellPickerForm({
           id="notes"
           name="notes"
           rows={3}
-          placeholder="Add a comment about this sale..."
           className="input-field"
         />
       </div>
