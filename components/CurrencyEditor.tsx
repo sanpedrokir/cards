@@ -82,7 +82,7 @@ export default function CurrencyEditor({
               Convert {currency} to {pending}?
             </h3>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              {`Shows every amount in ${pending} at today's rate. Your amounts are kept as you entered them, so switching back to the original currency gives the exact same numbers.`}
+              {`Shows every amount in ${pending} at today's rate. Your amounts are kept as you entered them. Switching back to the original currency gives the exact same numbers.`}
             </p>
             {error && (
               <p className="mt-2 text-sm text-rose-600 dark:text-rose-400">{error}</p>
