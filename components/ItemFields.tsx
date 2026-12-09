@@ -230,7 +230,6 @@ export default function ItemFields({
               type="number"
               step="0.01"
               min="0"
-              placeholder="0.00"
               className="input-field"
             />
           </div>
@@ -258,7 +257,6 @@ export default function ItemFields({
                 id={p("category")}
                 name={p("category")}
                 type="text"
-                placeholder={info.category.placeholder}
                 className="input-field"
               />
             </div>
@@ -271,7 +269,6 @@ export default function ItemFields({
                 id={p("series")}
                 name={p("series")}
                 type="text"
-                placeholder={info.series.placeholder}
                 className="input-field"
               />
             </div>
@@ -286,7 +283,6 @@ export default function ItemFields({
               id={p("cardNumber")}
               name={p("cardNumber")}
               type="text"
-              placeholder={info.cardNumber.placeholder}
               className="input-field"
             />
           </div>
@@ -301,7 +297,6 @@ export default function ItemFields({
                 id={p("grade")}
                 name={p("grade")}
                 type="text"
-                placeholder={info.grade.placeholder}
                 className="input-field"
               />
             </div>
@@ -314,7 +309,6 @@ export default function ItemFields({
                 id={p("gradingCompany")}
                 name={p("gradingCompany")}
                 type="text"
-                placeholder="e.g. PSA, BGS"
                 className="input-field"
               />
             </div>
@@ -329,7 +323,6 @@ export default function ItemFields({
               id={p("certNumber")}
               name={p("certNumber")}
               type="text"
-              placeholder="Only for graded slabs"
               className="input-field"
             />
           </div>

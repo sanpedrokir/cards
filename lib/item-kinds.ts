@@ -19,7 +19,6 @@ export function toItemKind(value: unknown): ItemKind {
 
 interface FieldText {
   label: string;
-  placeholder: string;
 }
 
 export interface KindInfo {
@@ -38,40 +37,40 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
     label: "Card",
     plural: "Cards",
     nameLabel: "Product Name",
-    category: { label: "Game / Sport", placeholder: "e.g. One Piece" },
-    series: { label: "Set / Series", placeholder: "e.g. Romance Dawn" },
-    cardNumber: { label: "Card Number", placeholder: "4/102" },
-    grade: { label: "Grade", placeholder: "0 if ungraded" },
+    category: { label: "Game / Sport" },
+    series: { label: "Set / Series" },
+    cardNumber: { label: "Card Number" },
+    grade: { label: "Grade" },
     graded: true,
   },
   book: {
     label: "Book",
     plural: "Books",
     nameLabel: "Title",
-    category: { label: "Author", placeholder: "e.g. J.K. Rowling" },
-    series: { label: "Edition / Year", placeholder: "e.g. First edition, 1997" },
-    cardNumber: { label: "ISBN", placeholder: "e.g. 9780747532699" },
-    grade: { label: "Condition", placeholder: "e.g. Like new" },
+    category: { label: "Author" },
+    series: { label: "Edition / Year" },
+    cardNumber: { label: "ISBN" },
+    grade: { label: "Condition" },
     graded: false,
   },
   bag: {
     label: "Bag",
     plural: "Bags",
     nameLabel: "Bag Name",
-    category: { label: "Brand", placeholder: "e.g. Louis Vuitton" },
-    series: { label: "Model", placeholder: "e.g. Speedy 30" },
-    cardNumber: { label: "Serial / Date Code", placeholder: "e.g. SD1234" },
-    grade: { label: "Condition", placeholder: "e.g. Excellent" },
+    category: { label: "Brand" },
+    series: { label: "Model" },
+    cardNumber: { label: "Serial / Date Code" },
+    grade: { label: "Condition" },
     graded: false,
   },
   other: {
     label: "Other",
     plural: "Other",
     nameLabel: "Product Name",
-    category: { label: "Publisher / Brand", placeholder: "e.g. Marvel, Funko, Bandai" },
-    series: { label: "Series / Line / Edition", placeholder: "e.g. 1st print, Pop! Animation" },
-    cardNumber: { label: "Issue / Model / Serial No.", placeholder: "Optional" },
-    grade: { label: "Condition / Grade", placeholder: "e.g. CGC 9.8, Mint in box" },
+    category: { label: "Publisher / Brand" },
+    series: { label: "Series / Line / Edition" },
+    cardNumber: { label: "Issue / Model / Serial No." },
+    grade: { label: "Condition / Grade" },
     graded: false,
   },
 };
