@@ -317,7 +317,7 @@ export default function NeonDashboard({
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-300">
               {prev && change(now.pl, prev.pl) !== null ? (
                 <>
-                  <span className="rounded-full bg-emerald-400/10 px-3 py-1">
+                  <span className="rounded-full bg-white/[0.06] px-3 py-1">
                     <ChangeBadge value={change(now.pl, prev.pl)} />
                   </span>
                   vs. previous month
