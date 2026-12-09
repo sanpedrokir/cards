@@ -26,7 +26,6 @@ export interface KindInfo {
   label: string; // "Card"
   plural: string; // "Cards"
   nameLabel: string;
-  namePlaceholder: string;
   category: FieldText;
   series: FieldText;
   cardNumber: FieldText;
@@ -39,7 +38,6 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
     label: "Card",
     plural: "Cards",
     nameLabel: "Product Name",
-    namePlaceholder: "Scan a photo or type the product name",
     category: { label: "Game / Sport", placeholder: "e.g. One Piece" },
     series: { label: "Set / Series", placeholder: "e.g. Romance Dawn" },
     cardNumber: { label: "Card Number", placeholder: "4/102" },
@@ -50,7 +48,6 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
     label: "Book",
     plural: "Books",
     nameLabel: "Title",
-    namePlaceholder: "Scan the cover or type the title",
     category: { label: "Author", placeholder: "e.g. J.K. Rowling" },
     series: { label: "Edition / Year", placeholder: "e.g. First edition, 1997" },
     cardNumber: { label: "ISBN", placeholder: "e.g. 9780747532699" },
@@ -61,7 +58,6 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
     label: "Bag",
     plural: "Bags",
     nameLabel: "Bag Name",
-    namePlaceholder: "Scan a photo or type the bag name",
     category: { label: "Brand", placeholder: "e.g. Louis Vuitton" },
     series: { label: "Model", placeholder: "e.g. Speedy 30" },
     cardNumber: { label: "Serial / Date Code", placeholder: "e.g. SD1234" },
@@ -72,7 +68,6 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
     label: "Other",
     plural: "Other",
     nameLabel: "Product Name",
-    namePlaceholder: "Scan a photo or type the product name",
     category: { label: "Publisher / Brand", placeholder: "e.g. Marvel" },
     series: { label: "Series / Edition", placeholder: "e.g. 1st print" },
     cardNumber: { label: "Issue / Serial No.", placeholder: "Optional" },

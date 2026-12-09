@@ -215,7 +215,6 @@ export default function ItemFields({
             id={p("name")}
             name={p("name")}
             type="text"
-            placeholder={info.namePlaceholder}
             className="input-field"
           />
         </div>
