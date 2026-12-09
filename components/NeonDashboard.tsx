@@ -9,6 +9,7 @@ import { setInvestmentAmountAction } from "@/lib/actions";
 import type { Card } from "@/lib/types";
 import CurrencyEditor from "./CurrencyEditor";
 import EditableAmount from "./EditableAmount";
+import SalesTrend from "./SalesTrend";
 
 // ---------- periods ----------
 
@@ -388,6 +389,8 @@ export default function NeonDashboard({
           </div>
         </div>
       </Link>
+
+      <SalesTrend cards={cards} currency={currency} />
     </div>
   );
 }
