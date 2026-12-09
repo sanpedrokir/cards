@@ -27,6 +27,7 @@ export default function EditableAmount({
   currency,
   ariaLabel,
   min = "0",
+  align = "end",
 }: {
   action: (prevState: FormState, formData: FormData) => Promise<FormState>;
   hiddenFields: Record<string, string>;
@@ -34,6 +35,8 @@ export default function EditableAmount({
   currency: string;
   ariaLabel: string;
   min?: string;
+  // Which side the edit box and its messages line up on.
+  align?: "start" | "end";
 }) {
   const [editing, setEditing] = useState(false);
   const [state, formAction] = useActionState(action, initialFormState);
@@ -66,7 +69,7 @@ export default function EditableAmount({
 
   if (editing) {
     return (
-      <form ref={formRef} action={formAction} noValidate className="inline-flex flex-wrap items-center justify-end gap-1">
+      <form ref={formRef} action={formAction} noValidate className={`inline-flex flex-wrap items-center gap-1 ${align === "start" ? "justify-start" : "justify-end"}`}>
         {Object.entries(hiddenFields).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
@@ -90,7 +93,7 @@ export default function EditableAmount({
           <span className="text-xs text-slate-400 dark:text-slate-500">Saving…</span>
         )}
         {state?.error && (
-          <p className="w-full text-right text-xs text-rose-600 dark:text-rose-400">
+          <p className={`w-full text-xs text-rose-600 dark:text-rose-400 ${align === "start" ? "text-left" : "text-right"}`}>
             {state.error}
           </p>
         )}

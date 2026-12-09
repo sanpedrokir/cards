@@ -9,7 +9,7 @@ import DeleteCardButton from "@/components/DeleteCardButton";
 import SaleCelebration from "@/components/SaleCelebration";
 import EditableAmount from "@/components/EditableAmount";
 import CardImage from "@/components/CardImage";
-import { updateCardPurchasePriceAction } from "@/lib/actions";
+import { updateCardPurchasePriceAction, updateCardSalePriceAction } from "@/lib/actions";
 import { KIND_INFO } from "@/lib/item-kinds";
 
 export default async function CardDetailPage({
@@ -100,19 +100,13 @@ export default async function CardDetailPage({
               Purchase Price
             </span>
             <span className="font-medium text-slate-900 dark:text-white">
-              {/* Sold cards are locked so recorded profit can't be changed
-                  after the fact; unsold cards can still be corrected. */}
-              {card.status === "sold" ? (
-                formatMoney(card.purchasePrice, currency)
-              ) : (
-                <EditableAmount
-                  action={updateCardPurchasePriceAction}
-                  hiddenFields={{ cardId: card.id }}
-                  amount={card.purchasePrice}
-                  currency={currency}
-                  ariaLabel="Edit purchase price"
-                />
-              )}
+              <EditableAmount
+                action={updateCardPurchasePriceAction}
+                hiddenFields={{ cardId: card.id }}
+                amount={card.purchasePrice}
+                currency={currency}
+                ariaLabel="Edit purchase price"
+              />
             </span>
           </div>
           <div className="flex justify-between">
@@ -131,7 +125,13 @@ export default async function CardDetailPage({
                   Selling Price
                 </span>
                 <span className="font-medium text-slate-900 dark:text-white">
-                  {formatMoney(card.sale.salePrice, currency)}
+                  <EditableAmount
+                    action={updateCardSalePriceAction}
+                    hiddenFields={{ cardId: card.id }}
+                    amount={card.sale.salePrice}
+                    currency={currency}
+                    ariaLabel="Edit selling price"
+                  />
                 </span>
               </div>
               <div className="flex justify-between">

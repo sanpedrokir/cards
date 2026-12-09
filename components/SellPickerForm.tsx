@@ -111,7 +111,6 @@ export default function SellPickerForm({
             step="0.01"
             min="0"
             required
-            placeholder="1200.00"
             className="input-field"
           />
         </div>
@@ -217,7 +216,6 @@ export default function SellPickerForm({
               type="number"
               step="0.01"
               min="0"
-              placeholder="0.00"
               className="input-field"
             />
           </div>

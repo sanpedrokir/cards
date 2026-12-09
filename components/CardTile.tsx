@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { Card } from "@/lib/types";
 import { cardProfit } from "@/lib/calculations";
 import { formatMoney } from "@/lib/format";
+import { updateCardPurchasePriceAction, updateCardSalePriceAction } from "@/lib/actions";
 import CardImage from "./CardImage";
+import EditableAmount from "./EditableAmount";
 
 // Grade is stored as text; "0" means an ungraded (raw) card.
 function gradeLabel(card: Card): string | null {
@@ -24,6 +26,7 @@ export default function CardTile({
   const sold = card.status === "sold";
 
   return (
+    <div className="min-w-0">
     <Link href={`/cards/${card.id}`} prefetch={false} className="group block min-w-0">
       <div className="surface-raised p-2 transition-transform group-hover:-translate-y-0.5">
         <CardImage
@@ -61,20 +64,38 @@ export default function CardTile({
           </p>
         )}
         {grade && <span className="tag !text-[10px]">{grade}</span>}
+      </div>
+    </Link>
 
+      {/* Outside the link so the pencils edit instead of opening the item. */}
+      <div className="space-y-0.5 px-0.5">
         <div className="pt-1">
           <p className="text-[11px] text-slate-500 dark:text-slate-400">Cost</p>
-          <p className="text-[15px] font-bold leading-tight tabular-nums text-slate-900 dark:text-white">
-            {formatMoney(card.purchasePrice, currency)}
-          </p>
+          <div className="text-[15px] font-bold leading-tight tabular-nums text-slate-900 dark:text-white">
+            <EditableAmount
+              action={updateCardPurchasePriceAction}
+              hiddenFields={{ cardId: card.id }}
+              amount={card.purchasePrice}
+              currency={currency}
+              ariaLabel="Edit cost"
+              align="start"
+            />
+          </div>
         </div>
 
         {card.sale && profit !== null && (
           <div className="pt-1">
             <p className="text-[11px] text-slate-500 dark:text-slate-400">Sold for</p>
-            <p className="text-[15px] font-bold leading-tight tabular-nums text-emerald-600 dark:text-emerald-400">
-              {formatMoney(card.sale.salePrice, currency)}
-            </p>
+            <div className="text-[15px] font-bold leading-tight tabular-nums text-emerald-600 dark:text-emerald-400">
+              <EditableAmount
+                action={updateCardSalePriceAction}
+                hiddenFields={{ cardId: card.id }}
+                amount={card.sale.salePrice}
+                currency={currency}
+                ariaLabel="Edit sold for amount"
+                align="start"
+              />
+            </div>
             <p
               className={`text-[11px] font-semibold ${
                 isProfit
@@ -87,6 +108,6 @@ export default function CardTile({
           </div>
         )}
       </div>
-    </Link>
+    </div>
   );
 }

@@ -49,7 +49,6 @@ export default function SellForm({
             required
             value={salePrice}
             onChange={(e) => setSalePrice(e.target.value)}
-            placeholder="1200.00"
             className="input-field"
           />
         </div>
@@ -131,7 +130,6 @@ export default function SellForm({
             min="0"
             value={fees}
             onChange={(e) => setFees(e.target.value)}
-            placeholder="0.00"
             className="input-field"
           />
         </div>

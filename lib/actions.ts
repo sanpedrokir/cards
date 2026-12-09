@@ -42,6 +42,7 @@ import {
   setCollectionIcon,
   setSubscriptionGateEnabled,
   updateCardPurchasePrice,
+  updateCardSalePrice,
   upsertInvestment,
   upsertSubscriptionCustomer,
 } from "./store";
@@ -588,8 +589,28 @@ export async function updateCardPurchasePriceAction(
   if (result === "not-found") {
     return { error: "Item not found." };
   }
-  if (result === "locked") {
-    return { error: "This card has been sold, so its prices are locked." };
+
+  revalidateCardPaths(cardId);
+  return {};
+}
+
+export async function updateCardSalePriceAction(
+  _prevState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const userId = await requirePageUserId();
+  const cardId = textField(formData, "cardId");
+  const amount = numberField(formData, "amount");
+
+  if (!cardId) {
+    return { error: "Missing card reference." };
+  }
+  if (amount === undefined || amount < 0 || amount > MAX_AMOUNT) {
+    return { error: "Enter a valid sale price." };
+  }
+
+  if ((await updateCardSalePrice(userId, cardId, amount)) === "not-found") {
+    return { error: "Item not found." };
   }
 
   revalidateCardPaths(cardId);

@@ -680,9 +680,10 @@ export async function insertCard(
   }
 }
 
-export type UpdatePriceResult = "ok" | "not-found" | "locked";
+export type UpdatePriceResult = "ok" | "not-found";
 
-// Sold cards are locked: their recorded profit shouldn't change later.
+// Fixes a purchase price entered wrongly (sold items too, so their profit
+// follows). Clears the saved originals used for currency switching.
 export async function updateCardPurchasePrice(
   userId: string,
   cardId: string,
@@ -691,12 +692,25 @@ export async function updateCardPurchasePrice(
   const rows = await sql`
     UPDATE cards SET purchase_price = ${newPrice},
       src_currency = NULL, src_purchase_price = NULL, src_sale_price = NULL, src_fees = NULL
-    WHERE id = ${cardId} AND user_id = ${userId} AND status <> 'sold'
+    WHERE id = ${cardId} AND user_id = ${userId}
     RETURNING id
   `;
-  if (rows.length > 0) return "ok";
-  const exists = await sql`SELECT 1 FROM cards WHERE id = ${cardId} AND user_id = ${userId}`;
-  return exists.length === 0 ? "not-found" : "locked";
+  return rows.length > 0 ? "ok" : "not-found";
+}
+
+// Fixes the sale price of a sold item entered wrongly.
+export async function updateCardSalePrice(
+  userId: string,
+  cardId: string,
+  newPrice: number
+): Promise<UpdatePriceResult> {
+  const rows = await sql`
+    UPDATE cards SET sale_price = ${newPrice},
+      src_currency = NULL, src_purchase_price = NULL, src_sale_price = NULL, src_fees = NULL
+    WHERE id = ${cardId} AND user_id = ${userId} AND status = 'sold'
+    RETURNING id
+  `;
+  return rows.length > 0 ? "ok" : "not-found";
 }
 
 // The oldest eBay check among a collection's unsold cards (undefined if none was checked).
