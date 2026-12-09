@@ -358,7 +358,7 @@ export default function NeonDashboard({
           chip={<IconChip tone="teal"><CoinsIcon /></IconChip>}
           footer={
             investmentAmount === 0 ? (
-              <span className="text-[11px] leading-tight text-slate-400">Tap the pencil to set</span>
+              <span className="block text-[11px] leading-tight text-slate-400">Tap the pencil to set</span>
             ) : null
           }
         />
