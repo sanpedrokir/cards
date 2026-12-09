@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import {
   ensureCollections,
-  FREE_CARDS_PER_COLLECTION,
+  FREE_ITEM_LIMIT,
   FREE_COLLECTION_LIMIT,
   hasActiveSubscription,
 } from "./store";
@@ -54,11 +54,11 @@ export async function getCollectionLimit(userId: string): Promise<number | null>
   return (await hasActiveSubscription(userId)) ? null : FREE_COLLECTION_LIMIT;
 }
 
-// Free accounts can hold FREE_CARDS_PER_COLLECTION cards in each collection;
+// Free accounts can hold FREE_ITEM_LIMIT items in total;
 // subscribers (and the admin) have no cap. Returns null for "unlimited".
 export async function getCardLimit(userId: string): Promise<number | null> {
   if (userId === process.env.ADMIN_USER_ID) return null;
-  return (await hasActiveSubscription(userId)) ? null : FREE_CARDS_PER_COLLECTION;
+  return (await hasActiveSubscription(userId)) ? null : FREE_ITEM_LIMIT;
 }
 
 // For server actions: honour the collection the form was rendered for (so a

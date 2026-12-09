@@ -28,7 +28,8 @@ import {
   deleteAllUserData,
   deleteCard,
   deleteCollection,
-  FREE_CARDS_PER_COLLECTION,
+  FREE_COLLECTION_LIMIT,
+  FREE_ITEM_LIMIT,
   getCardById,
   getInvestment,
   getSubscription,
@@ -433,36 +434,50 @@ export async function changeCurrencyAction(
   return {};
 }
 
-export async function purchaseCard(
-  _prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const userId = await requirePageUserId();
-  const short = (field: string) => textField(formData, field)?.slice(0, MAX_TEXT_LENGTH);
+type NewItemResult =
+  | { error: string; upgrade?: boolean }
+  | { id: string; imageUrl?: string; thumbUrl?: string };
+
+// Reads a new item from the form (fields named `${prefix}name` etc.), uploads
+// its photo and adds it to the form's inventory. Add Item uses no prefix; the
+// trade-in on the Sell page uses "trade_".
+async function addItemFromForm(
+  userId: string,
+  formData: FormData,
+  prefix = "",
+  priceRequired = false
+): Promise<NewItemResult> {
+  const f = (field: string) => `${prefix}${field}`;
+  const short = (field: string) => textField(formData, f(field))?.slice(0, MAX_TEXT_LENGTH);
+  const scannedKind = formData.get(f("kind"));
+  const isKind = scannedKind === "card" || scannedKind === "other";
   // The user's own category decides which fields apply (its style).
-  const categoryId = textField(formData, "categoryId");
+  const categoryId = textField(formData, f("categoryId"));
   let itemCategory = categoryId
     ? await getCategory(userId, categoryId).catch(() => null)
     : null;
-  if (!itemCategory) {
+  if (!itemCategory && !isKind) {
     return { error: "Pick a category first." };
   }
   // The scan may have found a different kind of item than the inventory's
   // usual one (e.g. a comic in a card inventory): file it to match.
-  const scannedKind = formData.get("kind");
-  if ((scannedKind === "card" || scannedKind === "other") && scannedKind !== itemCategory.style) {
+  if (isKind && scannedKind !== itemCategory?.style) {
     itemCategory = await ensureCategory(
       userId,
       scannedKind === "card" ? "Cards" : "Collectibles",
       scannedKind
     );
   }
+  if (!itemCategory) {
+    return { error: "Pick a category first." };
+  }
   const kind = itemCategory.style;
   const graded = KIND_INFO[kind].graded;
   const name = short("name");
-  // Optional: a card with no price entered is treated as costing nothing.
-  const purchasePrice = numberField(formData, "purchasePrice") ?? 0;
-  const purchaseDate = dateField(formData, "purchaseDate") ?? todayIso();
+  const rawPrice = numberField(formData, f("purchasePrice"));
+  // Optional on Add Item: no price entered is treated as costing nothing.
+  const purchasePrice = rawPrice ?? 0;
+  const purchaseDate = dateField(formData, f("purchaseDate")) ?? todayIso();
   const category = short("category");
   const series = short("series");
   const cardNumber = short("cardNumber");
@@ -470,22 +485,25 @@ export async function purchaseCard(
   // Grading company and cert number only exist for cards.
   const gradingCompany = graded ? short("gradingCompany") : undefined;
   const certNumber = graded ? short("certNumber") : undefined;
-  const rawQuantity = numberField(formData, "quantity");
+  const rawQuantity = numberField(formData, f("quantity"));
   const quantity =
     rawQuantity !== undefined && Number.isInteger(rawQuantity) && rawQuantity >= 1 && rawQuantity <= 100_000
       ? rawQuantity
       : undefined;
   const notes = short("notes");
-  const imageFile = formData.get("image");
+  const imageFile = formData.get(f("image"));
 
   if (!name) {
     return { error: `${KIND_INFO[kind].nameLabel} is required.` };
+  }
+  if (priceRequired && rawPrice === undefined) {
+    return { error: "Please enter the purchase price of the traded item." };
   }
   if (purchasePrice < 0 || purchasePrice > MAX_AMOUNT) {
     return { error: "Enter a valid purchase price." };
   }
 
-  const rawCropBox = formData.get("cropBox");
+  const rawCropBox = formData.get(f("cropBox"));
   const [{ url: imageUrl, thumbUrl, error: imageError }, collectionId, cardLimit] =
     await Promise.all([
       encodeImage(
@@ -524,19 +542,31 @@ export async function purchaseCard(
   const result = await insertCard(userId, collectionId, card, cardLimit);
   if (result !== "ok") {
     // The photo was already uploaded; don't leave it orphaned in storage.
-    await Promise.all(
-      [imageUrl, thumbUrl].map((url) => (url ? del(url).catch(() => {}) : undefined))
-    );
+    await deleteBlobs(imageUrl, thumbUrl);
   }
   if (result === "card-limit-reached") {
     return {
-      error: `Free accounts can add up to ${FREE_CARDS_PER_COLLECTION} items per inventory. Subscribe to add more.`,
+      error: `Free accounts can add up to ${FREE_ITEM_LIMIT} items. Subscribe to add more.`,
       upgrade: true,
     };
   }
+  return { id, imageUrl, thumbUrl };
+}
+
+async function deleteBlobs(...urls: (string | undefined)[]) {
+  await Promise.all(urls.map((url) => (url ? del(url).catch(() => {}) : undefined)));
+}
+
+export async function purchaseCard(
+  _prevState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const userId = await requirePageUserId();
+  const result = await addItemFromForm(userId, formData);
+  if ("error" in result) return result;
 
   revalidateCardPaths();
-  redirect(`/cards/${id}`);
+  redirect(`/cards/${result.id}`);
 }
 
 export async function updateCardPurchasePriceAction(
@@ -644,7 +674,7 @@ export async function createCollectionAction(
   const result = await createCollection(userId, name, await getCollectionLimit(userId), kind);
   if (!result.ok) {
     return {
-      error: "Free accounts can have up to 2 inventories. Subscribe for unlimited inventories.",
+      error: `Free accounts can have ${FREE_COLLECTION_LIMIT} inventory. Subscribe for unlimited inventories.`,
     };
   }
   await rememberActiveCollection(result.id);
@@ -927,11 +957,34 @@ export async function sellCard(
     return { error: "This card has already been sold." };
   }
 
-  const sale: Sale = { salePrice, saleDate, buyer, channel, fees, notes };
+  // Trade: the item received in exchange goes into the vault like a purchase.
+  // It's added first so a full free plan stops the trade before anything sells.
+  let tradedIn: { id: string; imageUrl?: string; thumbUrl?: string } | undefined;
+  if (formData.get("trade") === "1") {
+    const added = await addItemFromForm(userId, formData, "trade_", true);
+    if ("error" in added) return added;
+    tradedIn = added;
+  }
+
+  const sale: Sale = {
+    salePrice,
+    saleDate,
+    buyer,
+    channel,
+    fees,
+    notes: tradedIn
+      ? [notes, `Traded for ${textField(formData, "trade_name")}`].filter(Boolean).join(" · ").slice(0, MAX_TEXT_LENGTH)
+      : notes,
+  };
   if (!(await markCardSold(userId, cardId, sale))) {
+    if (tradedIn) {
+      await deleteCard(userId, tradedIn.id);
+      await deleteBlobs(tradedIn.imageUrl, tradedIn.thumbUrl);
+    }
     return { error: "This card has already been sold." };
   }
 
   revalidateCardPaths(cardId);
+  if (tradedIn) redirect(`/cards/${tradedIn.id}?traded=1`);
   redirect(`/cards/${cardId}?sold=1`);
 }

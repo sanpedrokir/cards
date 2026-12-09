@@ -174,7 +174,7 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
           Inventory limit reached
         </p>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Free accounts can have up to {limit} inventories. Subscribe for
+          Free accounts can have {limit} {limit === 1 ? "inventory" : "inventories"}. Subscribe for
           unlimited inventories.
         </p>
         <Link href="/pricing" className="btn-primary-sm">

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireSignedInUserId } from "@/lib/auth-helpers";
-import { FREE_CARDS_PER_COLLECTION, FREE_COLLECTION_LIMIT, hasActiveSubscription } from "@/lib/store";
+import { FREE_ITEM_LIMIT, FREE_COLLECTION_LIMIT, hasActiveSubscription } from "@/lib/store";
 import { startCheckout } from "@/lib/actions";
 
 export default async function PricingPage() {
@@ -31,9 +31,9 @@ export default async function PricingPage() {
         <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
           <li>Track purchases, sales and profit for cards, books, bags and more</li>
           <li>
-            Unlimited items (free accounts: up to {FREE_CARDS_PER_COLLECTION} per inventory)
+            Unlimited items (free accounts: up to {FREE_ITEM_LIMIT} in total)
           </li>
-          <li>Unlimited inventories (free accounts: up to {FREE_COLLECTION_LIMIT})</li>
+          <li>Unlimited inventories (free accounts: {FREE_COLLECTION_LIMIT})</li>
         </ul>
 
         {subscribed ? (

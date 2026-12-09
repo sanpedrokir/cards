@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { countCardsInCollection, ensureCategory, getCategories } from "@/lib/store";
+import { countUserCards, ensureCategory, getCategories } from "@/lib/store";
 import { getCardLimit, withActiveCollection } from "@/lib/collections";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
 import PurchaseForm from "@/components/PurchaseForm";
@@ -14,7 +14,7 @@ export default async function NewCardPage({
   const userId = await requirePageUserId();
   // Sold cards still count towards the free cap (see insertCard).
   const [{ collections, active, data: cardCount }, cardLimit, categories] = await Promise.all([
-    withActiveCollection(userId, (id) => countCardsInCollection(userId, id)),
+    withActiveCollection(userId, () => countUserCards(userId)),
     getCardLimit(userId),
     getCategories(userId),
   ]);
@@ -41,8 +41,7 @@ export default async function NewCardPage({
           <div className="space-y-3 text-center">
             <p className="font-semibold text-slate-900 dark:text-white">Item limit reached</p>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Free accounts can add up to {cardLimit} items per inventory. Subscribe to add
-              more to {active.name}.
+              Free accounts can add up to {cardLimit} items. Subscribe to add more.
             </p>
             <Link href="/pricing" className="btn-primary w-full">
               Subscribe

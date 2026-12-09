@@ -157,8 +157,10 @@ export const ensureCollections = cache(async function ensureCollections(
   }
 });
 
-export const FREE_COLLECTION_LIMIT = 2;
-export const FREE_CARDS_PER_COLLECTION = 30;
+// Free plan: 1 inventory and 50 items in total (across all inventories, so
+// older free accounts that still have 2 inventories get 50 overall).
+export const FREE_COLLECTION_LIMIT = 1;
+export const FREE_ITEM_LIMIT = 50;
 
 export type CreateCollectionResult =
   | { ok: true; id: string }
@@ -638,14 +640,14 @@ export async function insertCard(
 
     // `maxCards` is null for unlimited. Sold cards still count, so selling
     // and re-adding can't be used to get around the cap. The count runs under
-    // a per-collection lock so two simultaneous adds can't both slip past it.
+    // a per-user lock so two simultaneous adds can't both slip past it.
     if (maxCards !== null) {
       await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
-        `cards:${userId}:${collectionId}`,
+        `cards:${userId}`,
       ]);
       const count = await client.query(
-        "SELECT COUNT(*)::int AS n FROM cards WHERE user_id = $1 AND collection_id = $2",
-        [userId, collectionId]
+        "SELECT COUNT(*)::int AS n FROM cards WHERE user_id = $1",
+        [userId]
       );
       if (count.rows[0].n >= maxCards) {
         await client.query("ROLLBACK");
@@ -676,17 +678,6 @@ export async function insertCard(
   } finally {
     client.release();
   }
-}
-
-export async function countCardsInCollection(
-  userId: string,
-  collectionId: string
-): Promise<number> {
-  const rows = await sql`
-    SELECT COUNT(*)::int AS n FROM cards
-    WHERE user_id = ${userId} AND collection_id = ${collectionId}
-  `;
-  return rows[0].n;
 }
 
 export type UpdatePriceResult = "ok" | "not-found" | "locked";

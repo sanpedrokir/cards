@@ -17,10 +17,10 @@ export default async function CardDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ sold?: string }>;
+  searchParams: Promise<{ sold?: string; traded?: string }>;
 }) {
   const { id } = await params;
-  const { sold } = await searchParams;
+  const { sold, traded } = await searchParams;
   const userId = await requirePageUserId();
   const card = await getCardById(userId, id);
 
@@ -50,6 +50,9 @@ export default async function CardDetailPage({
   return (
     <div className="mx-auto max-w-lg space-y-5">
       {sold === "1" && <SaleCelebration />}
+      {traded === "1" && (
+        <p className="notice-success">Trade saved: your item is marked sold and this one is now in your vault.</p>
+      )}
       <Link href="/cards" className="link-muted">
         ← Back to My Vault
       </Link>

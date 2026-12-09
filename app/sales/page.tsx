@@ -23,7 +23,12 @@ export default async function SalesPage() {
         </div>
       ) : (
         <div className="surface p-5">
-          <SellPickerForm cards={availableCards} currency={currency} />
+          <SellPickerForm
+            cards={availableCards}
+            currency={currency}
+            collectionId={active.id}
+            tradeKind={active.kind === "other" ? "other" : "card"}
+          />
         </div>
       )}
     </div>

@@ -1,26 +1,70 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { sellCard } from "@/lib/actions";
-import { initialFormState } from "@/lib/form-state";
+import { initialFormState, type FormState } from "@/lib/form-state";
+import {
+  isNextControlFlowError,
+  isStaleDeploymentError,
+  MAX_UPLOAD_BYTES,
+  reportActionError,
+  withFreshSession,
+} from "@/lib/call-action";
+import type { ItemKind } from "@/lib/item-kinds";
 import { formatMoney, formatDate, todayIso, SALE_CHANNELS } from "@/lib/format";
 import type { Card } from "@/lib/types";
 import SubmitButton from "./SubmitButton";
 import CardImage from "./CardImage";
+import ItemFields from "./ItemFields";
 
 export default function SellPickerForm({
   cards,
   currency,
+  collectionId,
+  tradeKind,
 }: {
   cards: Card[];
   currency: string;
+  collectionId: string;
+  // Which fields the traded-in item starts with (the scan can switch it).
+  tradeKind: ItemKind;
 }) {
-  const [state, formAction] = useActionState(sellCard, initialFormState);
+  const { getToken } = useAuth();
+  const [trade, setTrade] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
+  const [state, formAction] = useActionState(
+    async (prev: FormState, formData: FormData): Promise<FormState> => {
+      const image = formData.get("trade_image");
+      if (image instanceof File && image.size > MAX_UPLOAD_BYTES) {
+        return { error: "That photo is too large to upload. Please pick a smaller one." };
+      }
+      try {
+        return await withFreshSession(getToken, () => sellCard(prev, formData), {
+          retry: false,
+        });
+      } catch (err) {
+        if (isNextControlFlowError(err)) throw err;
+        if (isStaleDeploymentError(err)) {
+          return {
+            error: "Vaulted Intl was just updated. Please reload the page, then try again.",
+          };
+        }
+        reportActionError(err, "sellCard");
+        const detail = err instanceof Error ? err.message.slice(0, 60) : "unknown";
+        return { error: `Couldn't save -- check your connection and try again. (save: ${detail})` };
+      }
+    },
+    initialFormState
+  );
   const [selectedCardId, setSelectedCardId] = useState("");
   const selectedCard = cards.find((c) => c.id === selectedCardId);
 
   return (
     <form action={formAction} noValidate className="space-y-5">
+      <input type="hidden" name="collectionId" value={collectionId} />
+      <input type="hidden" name="trade" value={trade ? "1" : ""} />
       <div>
         <label htmlFor="cardId" className="label-field">
           Item *
@@ -80,6 +124,35 @@ export default function SellPickerForm({
           </div>
         </div>
       </div>
+
+      {trade ? (
+        <div className="space-y-4 rounded-xl border border-emerald-400/40 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-semibold text-slate-900 dark:text-white">Item you received</p>
+            <button
+              type="button"
+              onClick={() => setTrade(false)}
+              className="text-sm text-slate-500 underline dark:text-slate-400"
+            >
+              Cancel trade
+            </button>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Scan or enter the item you got in exchange. It&apos;s added to your vault like a new
+            purchase.
+          </p>
+          <ItemFields
+            prefix="trade_"
+            initialKind={tradeKind}
+            priceRequired
+            onScanningChange={setIsScanning}
+          />
+        </div>
+      ) : (
+        <button type="button" onClick={() => setTrade(true)} className="btn-secondary w-full">
+          ⇄ Trade Product
+        </button>
+      )}
 
       <div>
         <label htmlFor="notes" className="label-field">
@@ -150,9 +223,23 @@ export default function SellPickerForm({
         </fieldset>
       </details>
 
-      {state?.error && <p className="notice-error">{state.error}</p>}
+      {state?.error && (
+        <p className="notice-error">
+          {state.error}
+          {state.upgrade && (
+            <>
+              {" "}
+              <Link href="/pricing" className="font-semibold underline">
+                Subscribe
+              </Link>
+            </>
+          )}
+        </p>
+      )}
 
-      <SubmitButton className="w-full">Confirm Sale</SubmitButton>
+      <SubmitButton className="w-full" disabled={isScanning}>
+        {isScanning ? "Scanning…" : trade ? "Confirm Trade" : "Confirm Sale"}
+      </SubmitButton>
     </form>
   );
 }
