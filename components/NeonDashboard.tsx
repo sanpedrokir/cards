@@ -255,7 +255,7 @@ export default function NeonDashboard({
       <div className="flex items-start justify-between gap-3">
         <div className="border-l-[3px] border-emerald-400 pl-3">
           <p className="text-lg text-slate-200">{greeting}</p>
-          <p className="truncate text-2xl font-bold text-white sm:text-3xl">{displayName}</p>
+          <p className="truncate text-lg font-bold text-white sm:text-xl">{displayName}</p>
         </div>
         <Link
           href="/account"
