@@ -7,29 +7,32 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #060d13;
+  --background: #050a1d;
   --foreground: #eef1f6;
   /* Reinforces the <meta name="color-scheme"> tag so form controls and
      scrollbars render dark too. */
   color-scheme: dark;
 }
 
-/* Brand accent. The app's existing "amber" utilities (buttons, active tabs,
-   focus rings, links) are remapped here to a fresh mint-to-teal ramp, so the
-   whole UI shifts from gold to green/blue in one place. Light shades are
-   mint, dark shades are deep teal. */
+/* Brand accent ("Neon" design). The app's existing "amber" utilities
+   (buttons, active tabs, focus rings, links) are remapped to a neon green
+   ramp, and emerald (profit figures) is brightened to match, so the whole UI
+   follows the design from one place. */
 @theme {
-  --color-amber-50: #ecfdf5;
-  --color-amber-100: #d1fae5;
-  --color-amber-200: #a7f3d0;
-  --color-amber-300: #6ee7b7;
-  --color-amber-400: #34d399;
-  --color-amber-500: #14b8a6;
-  --color-amber-600: #0d9488;
-  --color-amber-700: #0f766e;
-  --color-amber-800: #115e59;
-  --color-amber-900: #134e4a;
-  --color-amber-950: #042f2e;
+  --color-amber-50: #ecfff4;
+  --color-amber-100: #cffde3;
+  --color-amber-200: #9ffbc8;
+  --color-amber-300: #5ff7a6;
+  --color-amber-400: #2ef08a;
+  --color-amber-500: #18d873;
+  --color-amber-600: #10b660;
+  --color-amber-700: #0d8f4d;
+  --color-amber-800: #0d703f;
+  --color-amber-900: #0c5c35;
+  --color-amber-950: #03301a;
+  --color-emerald-300: #6ff7ae;
+  --color-emerald-400: #33ee8a;
+  --color-emerald-500: #1fd978;
 }
 
 @theme inline {
@@ -47,6 +50,11 @@ body {
   color: var(--foreground);
   font-family: var(--font-roboto), Roboto, Arial, Helvetica, sans-serif;
   background-color: var(--background);
+  /* Soft blue glow at the top fading into deep navy, as in the design. */
+  background-image:
+    radial-gradient(120% 60% at 50% -10%, rgba(37, 70, 160, 0.35), transparent 60%),
+    linear-gradient(180deg, #071029 0%, #050a1d 55%, #040817 100%);
+  background-attachment: fixed;
   min-height: 100%;
 }
 
@@ -62,10 +70,10 @@ body {
 @layer components {
   /* Card surfaces */
   .surface {
-    @apply rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/5 dark:border-white/[0.07] dark:bg-[#0e1a23] dark:shadow-none;
+    @apply rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/5 dark:border-[#22306a]/70 dark:bg-gradient-to-b dark:from-[#0d1838]/95 dark:to-[#0a1230]/95 dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)];
   }
   .surface-raised {
-    @apply rounded-2xl bg-slate-100 dark:bg-[#14232e];
+    @apply rounded-2xl bg-slate-100 dark:bg-[#111d42];
   }
   .surface-dashed {
     @apply rounded-2xl border border-dashed border-slate-300 bg-white/50 text-center text-sm text-slate-500 dark:border-white/15 dark:bg-white/[0.03] dark:text-slate-400;
@@ -73,7 +81,7 @@ body {
 
   /* Buttons */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-4 py-2 text-sm font-semibold text-amber-950 transition-all hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-4 py-2 text-sm font-semibold text-amber-950 shadow-[0_0_18px_rgba(46,240,138,0.35)] transition-all hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary-sm {
     @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-3 py-1 text-[13px] font-semibold text-amber-950 transition-all hover:brightness-105;
@@ -100,7 +108,7 @@ body {
 
   /* Forms */
   .input-field {
-    @apply mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm transition-shadow focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/25 dark:border-white/10 dark:bg-[#0a141b] dark:text-slate-100 dark:placeholder:text-slate-500;
+    @apply mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm transition-shadow focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/25 dark:border-[#25336b]/80 dark:bg-[#081028] dark:text-slate-100 dark:placeholder:text-slate-500;
   }
   .label-field {
     @apply block text-sm font-medium text-slate-700 dark:text-slate-300;
@@ -108,7 +116,7 @@ body {
 
   /* Filter / tab pills */
   .pill {
-    @apply shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/[0.07] dark:text-slate-300 dark:hover:bg-white/[0.12];
+    @apply shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#111d42] dark:text-slate-300 dark:hover:bg-[#18275a];
   }
   .pill-active {
     @apply shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-amber-600 px-4 py-1.5 text-sm font-semibold text-amber-950 shadow-sm shadow-amber-500/30;

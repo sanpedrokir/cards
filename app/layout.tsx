@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#060d13",
+  themeColor: "#050a1d",
   // The app is dark-only (see the `dark` class on <html>); declaring it
   // keeps native form controls and scrollbars dark and stops Android
   // Chrome's "force dark" heuristic from repainting the page itself.
@@ -44,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <LightboxProvider>
             <Nav />
             <PerfMeter />
-            <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-24 pt-4 sm:px-6 sm:pb-12 sm:pt-6">
+            <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-32 pt-5 sm:px-6 sm:pb-12 sm:pt-6">
               {children}
             </main>
             <AdminFooterLink />

@@ -11,9 +11,12 @@ import { CURRENCIES } from "@/lib/format";
 export default function CurrencyEditor({
   collectionId,
   currency,
+  compact = false,
 }: {
   collectionId: string;
   currency: string;
+  // A small "SGD ▾" chip without the "Currency" label.
+  compact?: boolean;
 }) {
   const [isSaving, startSaving] = useTransition();
   const router = useRouter();
@@ -38,9 +41,11 @@ export default function CurrencyEditor({
 
   return (
     <div>
-      <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-300/80">
-        Currency
-      </p>
+      {!compact && (
+        <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-300/80">
+          Currency
+        </p>
+      )}
       <select
         aria-label="Currency"
         value={pending ?? currency}
@@ -49,7 +54,11 @@ export default function CurrencyEditor({
           setPending(e.target.value === currency ? null : e.target.value);
         }}
         disabled={isSaving}
-        className="-ml-1 rounded-lg bg-transparent py-0 pl-1 pr-1 text-sm font-bold text-white focus:outline-none disabled:opacity-60 [&>option]:bg-slate-800 [&>option]:text-white"
+        className={`${
+          compact
+            ? "rounded-full border border-[#25336b] bg-[#0d1838] px-3 py-1.5 text-sm font-semibold"
+            : "-ml-1 rounded-lg bg-transparent py-0 pl-1 pr-1 text-sm font-bold"
+        } text-white focus:outline-none disabled:opacity-60 [&>option]:bg-slate-800 [&>option]:text-white`}
       >
         {CURRENCIES.map((c) => (
           <option key={c} value={c}>
@@ -66,14 +75,14 @@ export default function CurrencyEditor({
           <div
             role="alertdialog"
             aria-modal="true"
-            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl dark:bg-[#0a141b]"
+            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl dark:bg-[#081028]"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-base font-semibold text-slate-900 dark:text-white">
               Convert {currency} to {pending}?
             </h3>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              {`Updates every card's prices to ${pending} at today's rate. Converting back later won't restore the exact original numbers, since rates shift daily.`}
+              {`Shows every amount in ${pending} at today's rate. Your amounts are kept as you entered them, so switching back to the original currency gives the exact same numbers.`}
             </p>
             {error && (
               <p className="mt-2 text-sm text-rose-600 dark:text-rose-400">{error}</p>

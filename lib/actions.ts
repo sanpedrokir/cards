@@ -558,6 +558,28 @@ async function deleteBlobs(...urls: (string | undefined)[]) {
   await Promise.all(urls.map((url) => (url ? del(url).catch(() => {}) : undefined)));
 }
 
+// The inventory's budget ("Investment" on the dashboard), set with a pencil.
+export async function setInvestmentAmountAction(
+  _prevState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const userId = await requirePageUserId();
+  const amount = numberField(formData, "amount");
+  if (amount === undefined || amount < 0 || amount > MAX_AMOUNT) {
+    return { error: "Enter a valid amount." };
+  }
+  const collectionId = await resolveCollectionId(userId, formData.get("collectionId"));
+  const current = await getInvestment(userId, collectionId);
+  await upsertInvestment(userId, collectionId, {
+    amount,
+    currency: current?.currency ?? "SGD",
+    date: current?.date ?? todayIso(),
+    notes: current?.notes,
+  });
+  revalidateInvestmentPaths();
+  return {};
+}
+
 export async function purchaseCard(
   _prevState: FormState,
   formData: FormData
