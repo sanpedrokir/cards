@@ -154,7 +154,7 @@ function NeonV() {
         src="/hero-v.webp"
         alt=""
         aria-hidden="true"
-        className="absolute right-0 top-[8%] h-[78%] w-auto max-w-full object-contain mix-blend-screen"
+        className="absolute right-0 top-[3%] h-[94%] w-auto max-w-full object-contain mix-blend-screen"
         style={{
           maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 75%, transparent 100%)",
           WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 75%, transparent 100%)",
@@ -296,7 +296,7 @@ export default function NeonDashboard({
       {/* Total P/L */}
       <div className="rounded-3xl bg-gradient-to-r from-emerald-400/80 via-sky-500/60 to-fuchsia-500/80 p-[1.5px] shadow-[0_0_30px_rgba(46,240,138,0.18)]">
         <div className="relative overflow-hidden rounded-[calc(1.5rem-1.5px)] bg-gradient-to-br from-[#0b1a3a] via-[#0a1433] to-[#0d0f35] p-5 sm:p-6">
-          <div className="pointer-events-none absolute right-0 top-0 h-full w-[36%] sm:w-[30%]">
+          <div className="pointer-events-none absolute right-0 top-0 h-full w-[38%] sm:w-[34%]">
             <NeonV />
           </div>
           <div className="relative">
