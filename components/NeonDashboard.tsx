@@ -143,7 +143,7 @@ function StatCard({
   );
 }
 
-// The official Vaulted "V" (public/hero-v.webp, cut from the app icon) in the
+// The official Vaulted cube logo (public/hero-v.webp, cut from the brand logo) in the
 // profit card. Its black background is blended away ("screen") and the edges
 // feathered, so only the glowing 3D ribbon shows; a neon wave runs under it.
 function NeonV() {
