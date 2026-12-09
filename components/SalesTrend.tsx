@@ -36,7 +36,7 @@ function dayLabel(iso: string): string {
   return `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 }
 function monthLabel(ym: string): string {
-  return `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(2, 4)}`;
+  return `${MONTHS[Number(ym.slice(5, 7)) - 1]} '${ym.slice(2, 4)}`;
 }
 
 function buckets(cards: Card[], range: Range) {
@@ -65,7 +65,7 @@ function buckets(cards: Card[], range: Range) {
 
 // A round axis top (1, 2, 2.5, 5 × 10^n) so the ticks read cleanly.
 function niceMax(v: number): number {
-  if (v <= 0) return 1;
+  if (v <= 0) return 100;
   const p = 10 ** Math.floor(Math.log10(v));
   for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
   return 10 * p;
