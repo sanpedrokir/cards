@@ -1,7 +1,6 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { requireSignedInUserId } from "@/lib/auth-helpers";
 import Link from "next/link";
-import DeleteAccountForm from "@/components/DeleteAccountForm";
 import SignOutButton from "@/components/SignOutButton";
 
 export const metadata = {
@@ -37,17 +36,12 @@ export default async function AccountPage() {
         <SignOutButton />
       </section>
 
-      <section className="surface space-y-3 p-5">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+      {/* Kept low-key on purpose; the full warning lives on its own page. */}
+      <p className="pt-6 text-center">
+        <Link href="/account/delete" className="text-xs text-slate-500 underline-offset-2 hover:text-slate-300 hover:underline">
           Delete account
-        </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Permanently delete your account and all of your data: collections,
-          cards, photos, budgets and sales. Any subscription is cancelled
-          immediately. This cannot be undone.
-        </p>
-        <DeleteAccountForm />
-      </section>
+        </Link>
+      </p>
     </div>
   );
 }
