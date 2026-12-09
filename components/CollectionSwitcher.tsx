@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
+import { useOptimistic, useTransition } from "react";
 import { setActiveCollectionAction } from "@/lib/actions";
 import type { Collection } from "@/lib/types";
 import CollectionAvatar from "./CollectionAvatar";
@@ -14,27 +14,28 @@ export default function CollectionSwitcher({
   activeId: string;
 }) {
   const [isSwitching, startSwitching] = useTransition();
+  // The tapped inventory lights up at once; the page catches up behind it.
+  const [shownId, setShownId] = useOptimistic(activeId);
 
   return (
     <div
-      className={`no-scrollbar -mx-2 flex gap-3 overflow-x-auto px-2 py-2 transition-opacity ${
-        isSwitching ? "opacity-60" : ""
-      }`}
+      className="no-scrollbar -mx-2 flex gap-3 overflow-x-auto px-2 py-2"
       role="tablist"
       aria-label="Inventories"
     >
       {collections.map((c, i) => {
-        const active = c.id === activeId;
+        const active = c.id === shownId;
         return (
           <button
             key={c.id}
             type="button"
             role="tab"
             aria-selected={active}
-            disabled={isSwitching}
+            aria-busy={isSwitching && active}
             onClick={() => {
               if (active) return;
               startSwitching(async () => {
+                setShownId(c.id);
                 await setActiveCollectionAction(c.id);
               });
             }}

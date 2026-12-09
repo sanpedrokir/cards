@@ -168,7 +168,8 @@ function NeonV() {
             <stop offset="1" stopColor="#8b5cf6" stopOpacity="0.7" />
           </linearGradient>
         </defs>
-        <path d="M0 32c40-2 70-22 104-17s56 16 96 1" stroke="url(#vWave)" strokeWidth="2.5" fill="none" style={{ filter: "drop-shadow(0 0 4px rgba(46,240,138,0.8))" }} />
+        <path d="M0 32c40-2 70-22 104-17s56 16 96 1" stroke="url(#vWave)" strokeOpacity="0.25" strokeWidth="7" fill="none" />
+        <path d="M0 32c40-2 70-22 104-17s56 16 96 1" stroke="url(#vWave)" strokeWidth="2.5" fill="none" />
       </svg>
     </div>
   );
@@ -192,7 +193,6 @@ function Donut({ inStock, sold }: { inStock: number; sold: number }) {
             <circle
               cx="50" cy="50" r={r} fill="none" stroke="#2ef08a" strokeWidth="9" strokeLinecap="round"
               strokeDasharray={`${stockLen} ${c}`}
-              style={{ filter: "drop-shadow(0 0 4px rgba(46,240,138,0.7))" }}
             />
           </>
         )}

@@ -157,7 +157,7 @@ export default function Nav() {
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden">
-        <div className="mx-auto flex max-w-md items-center justify-between rounded-[1.75rem] border border-[#25336b]/80 bg-[#0a1230]/95 px-1 shadow-[0_-4px_30px_rgba(0,0,0,0.45)] backdrop-blur">
+        <div className="mx-auto flex max-w-md items-center justify-between rounded-[1.75rem] border border-[#25336b]/80 bg-[#0a1230] px-1 shadow-[0_-4px_24px_rgba(0,0,0,0.45)]">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href);
             if (!item.icon) {

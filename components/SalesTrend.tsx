@@ -235,15 +235,9 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
           ))}
 
           <path d={area} fill="url(#trendFill)" />
-          <path
-            d={line}
-            fill="none"
-            stroke={GREEN}
-            strokeWidth={2}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            style={{ filter: "drop-shadow(0 0 4px rgba(46,240,138,0.6))" }}
-          />
+          {/* Glow: a wide faint stroke under the line (cheaper than a blur filter). */}
+          <path d={line} fill="none" stroke={GREEN} strokeOpacity={0.18} strokeWidth={7} strokeLinejoin="round" strokeLinecap="round" />
+          <path d={line} fill="none" stroke={GREEN} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {pts.map((p, i) =>
             showDot(i) ? (
               <circle key={i} cx={p.x} cy={p.y} r={4} fill={GREEN} stroke={SURFACE} strokeWidth={2} />
