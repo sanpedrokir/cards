@@ -6,6 +6,7 @@ import { withActiveCollection } from "@/lib/collections";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
 import CardTile from "@/components/CardTile";
 import CardFilterBar from "@/components/CardFilterBar";
+import ExportCsvButton from "@/components/ExportCsvButton";
 
 const PAGE_SIZE = 12;
 
@@ -80,9 +81,12 @@ export default async function CardsPage({
       <CollectionSwitcher collections={collections} activeId={active.id} />
       <div className="flex items-center justify-between">
         <h1 className="page-title">My Vault</h1>
-        <Link href="/cards/new" prefetch={true} className="btn-primary-sm">
-          <span className="text-base leading-none">+</span> Add Product
-        </Link>
+        <div className="flex items-start gap-2">
+          <ExportCsvButton />
+          <Link href="/cards/new" prefetch={true} className="btn-primary-sm">
+            <span className="text-base leading-none">+</span> Add Product
+          </Link>
+        </div>
       </div>
 
       <CardFilterBar
