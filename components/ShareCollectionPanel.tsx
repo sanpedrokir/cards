@@ -64,7 +64,7 @@ export default function ShareCollectionPanel({
     return (
       <div className="border-t border-white/10 pt-3">
         <button type="button" onClick={create} disabled={isPending} className="link-muted text-sm">
-          {isPending ? "Creating link…" : "🔗 Share this inventory"}
+          {isPending ? "Creating link…" : "Share this inventory"}
         </button>
         {message && <p className="mt-1 text-xs text-slate-400">{message}</p>}
       </div>
