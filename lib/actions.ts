@@ -651,8 +651,8 @@ export async function setCardArchivedAction(cardId: string, archived: boolean): 
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// My Vault's Select mode: delete products in stock, archive sold ones, or
-// restore archived ones, either the ticked ones or every product matching
+// My Vault's Select mode on the Sold tab: "delete" (archive) sold products,
+// or restore them from the Deleted list, either the ticked ones or every product matching
 // the list's current category/search filter ("all").
 export async function bulkCardsAction(input: {
   op: BulkOp;
@@ -663,7 +663,7 @@ export async function bulkCardsAction(input: {
   query: string;
 }): Promise<{ count?: number; error?: string }> {
   const userId = await requirePageUserId();
-  if (input.op !== "delete" && input.op !== "archive" && input.op !== "restore") {
+  if (input.op !== "archive" && input.op !== "restore") {
     return { error: "Unknown action." };
   }
   const ids = input.all ? null : (input.ids ?? []).filter((id) => UUID_RE.test(id)).slice(0, 5000);
@@ -673,15 +673,11 @@ export async function bulkCardsAction(input: {
   const query = typeof input.query === "string" ? input.query.trim().toLowerCase().slice(0, 100) : "";
   const collectionId = await resolveCollectionId(userId, input.collectionId);
 
-  const { count, photoUrls } = await bulkCardsOp(userId, collectionId, input.op, {
+  const { count } = await bulkCardsOp(userId, collectionId, input.op, {
     ids,
     categoryId,
     query,
   });
-  // Best-effort photo cleanup, in batches so a big delete stays quick.
-  for (let i = 0; i < photoUrls.length; i += 100) {
-    await del(photoUrls.slice(i, i + 100)).catch(() => {});
-  }
   revalidateCardPaths();
   return { count };
 }

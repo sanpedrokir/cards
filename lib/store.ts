@@ -442,7 +442,7 @@ export async function getCardsPage(
   };
 }
 
-export type BulkOp = "delete" | "archive" | "restore";
+export type BulkOp = "archive" | "restore";
 
 // What a bulk action applies to: picked ids, or everything matching the
 // list's current category/search filter (ids null).
@@ -452,34 +452,18 @@ export interface BulkTarget {
   query: string;
 }
 
-// The only bulk changes My Vault allows: delete products in stock, archive
-// sold ones, restore archived ones. The status check is in the SQL, so a
-// sold product can never be deleted this way. Returns the photo URLs of
-// deleted rows (to clean up storage) and how many rows changed.
+// The only bulk change My Vault allows: archive sold products (shown to the
+// user as "Delete": hidden from lists, still counted everywhere else) or
+// restore them. Nothing is ever removed from the database here.
 export async function bulkCardsOp(
   userId: string,
   collectionId: string,
   op: BulkOp,
   target: BulkTarget
-): Promise<{ count: number; photoUrls: string[] }> {
+): Promise<{ count: number }> {
   const ids = target.ids;
   const { categoryId, query } = target;
   const likeQuery = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
-  if (op === "delete") {
-    const rows = await sql`
-      DELETE FROM cards
-      WHERE user_id = ${userId} AND collection_id = ${collectionId}
-        AND status = 'available' AND archived_at IS NULL
-        AND (${ids}::uuid[] IS NULL OR id = ANY(${ids}::uuid[]))
-        AND (${categoryId} = 'all' OR category_id::text = ${categoryId})
-        AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
-      RETURNING image_url, thumb_url
-    `;
-    const photoUrls = rows
-      .flatMap((r) => [r.image_url, r.thumb_url])
-      .filter((u): u is string => typeof u === "string" && u.startsWith("https://"));
-    return { count: rows.length, photoUrls };
-  }
   const archive = op === "archive";
   const rows = await sql`
     UPDATE cards SET archived_at = CASE WHEN ${archive} THEN now() ELSE NULL END
@@ -491,7 +475,7 @@ export async function bulkCardsOp(
       AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
     RETURNING id
   `;
-  return { count: rows.length, photoUrls: [] };
+  return { count: rows.length };
 }
 
 // Archives or restores one sold product (product page).

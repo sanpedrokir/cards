@@ -101,7 +101,7 @@ export default async function CardsPage({
 
       {status === "archived" && (
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-white">Archived ({archivedCount})</h2>
+          <h2 className="text-base font-semibold text-white">Deleted sold products ({archivedCount})</h2>
           <Link href="/cards?status=sold" className="link-muted">
             ← Back to Sold
           </Link>
@@ -110,7 +110,7 @@ export default async function CardsPage({
       {status === "sold" && archivedCount > 0 && (
         <p className="text-right text-sm">
           <Link href="/cards?status=archived" className="link-muted">
-            Archived ({archivedCount}) →
+            Deleted ({archivedCount}) →
           </Link>
         </p>
       )}
@@ -125,7 +125,7 @@ export default async function CardsPage({
             cards={cards}
             currency={currency}
             totalCount={totalCount}
-            mode={status === "available" ? "delete" : status === "sold" ? "archive" : status === "archived" ? "restore" : null}
+            mode={status === "sold" ? "archive" : status === "archived" ? "restore" : null}
             collectionId={active.id}
             categoryId={cat}
             query={query}

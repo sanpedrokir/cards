@@ -5,21 +5,17 @@ import type { Card } from "@/lib/types";
 import { bulkCardsAction } from "@/lib/actions";
 import CardTile from "./CardTile";
 
-type Mode = "delete" | "archive" | "restore";
+type Mode = "archive" | "restore";
 
 const COPY: Record<Mode, { button: string; done: string; title: (n: string) => string; message: string }> = {
-  delete: {
+  // Deleting sold products only tidies My Vault: the sales stay in the
+  // dashboard, the Sales Trend and the CSV export.
+  archive: {
     button: "Delete",
     done: "deleted",
     title: (n) => `Delete ${n}?`,
-    message: "They will be permanently removed and your Instock Cost will go down. This cannot be undone.",
-  },
-  archive: {
-    button: "Archive",
-    done: "archived",
-    title: (n) => `Archive ${n}?`,
     message:
-      "They will be hidden from My Vault but still count in Revenue, P/L and the Sales Trend. You can restore them from Archived any time.",
+      "They will be removed from My Vault. Your Revenue, P/L, Sales Trend and CSV export keep these sales. You can restore them from Deleted any time.",
   },
   restore: {
     button: "Restore",
@@ -31,8 +27,8 @@ const COPY: Record<Mode, { button: string; done: string; title: (n: string) => s
 
 const plural = (n: number) => `${n.toLocaleString()} ${n === 1 ? "product" : "products"}`;
 
-// The My Vault grid. With a `mode` (Available: delete, Sold: archive,
-// Archived: restore) it offers Select: tick products, or "Select all" for
+// The My Vault grid. With a `mode` (Sold: delete, which archives;
+// Deleted list: restore) it offers Select: tick products, or "Select all" for
 // every product matching the current filter (all pages), then confirm.
 export default function SelectableCardGrid({
   cards,
@@ -147,7 +143,7 @@ export default function SelectableCardGrid({
                   disabled={count === 0}
                   onClick={() => setConfirming(true)}
                   className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-40 ${
-                    mode === "delete"
+                    mode === "archive"
                       ? "bg-rose-500 text-white hover:bg-rose-600"
                       : "bg-emerald-400 text-emerald-950 hover:bg-emerald-300"
                   }`}
@@ -222,7 +218,7 @@ export default function SelectableCardGrid({
                 type="button"
                 disabled={isPending}
                 onClick={run}
-                className={`flex-1 ${mode === "delete" ? "btn-danger" : "btn-primary"}`}
+                className={`flex-1 ${mode === "archive" ? "btn-danger" : "btn-primary"}`}
               >
                 {isPending ? "Please wait…" : copy.button}
               </button>
