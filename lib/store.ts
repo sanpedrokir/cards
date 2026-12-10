@@ -15,7 +15,9 @@ function toOptionalNumber(value: unknown): number | undefined {
   return value === null || value === undefined ? undefined : toNumber(value);
 }
 
+// "" for a blank date (purchase/sale dates may be left blank by imports).
 function toIsoDate(value: unknown): string {
+  if (value === null || value === undefined) return "";
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   return String(value).slice(0, 10);
 }
@@ -823,6 +825,135 @@ export async function insertCard(
   } finally {
     client.release();
   }
+}
+
+// One product from an admin spreadsheet import (already validated).
+export interface ImportRow {
+  name: string;
+  cost: number;
+  purchaseDate: string | null;
+  sold: boolean;
+  revenue: number | null;
+  saleDate: string | null;
+  fees: number | null;
+  category: string | null;
+  series: string | null;
+  cardNumber: string | null;
+  grade: string | null;
+  gradingCompany: string | null;
+  certNumber: string | null;
+  notes: string | null;
+}
+
+// Saves a whole import in one transaction, tagged with batchId for undo.
+export async function importCards(
+  userId: string,
+  collectionId: string,
+  batchId: string,
+  rows: ImportRow[]
+): Promise<number> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const owns = await client.query("SELECT 1 FROM collections WHERE id = $1 AND user_id = $2", [
+      collectionId,
+      userId,
+    ]);
+    if (!owns.rowCount) throw new Error("Inventory not found for this user.");
+    // One query for the whole sheet. created_at steps back a millisecond per
+    // row so the sheet's order is kept in "Newest".
+    const base = Date.now();
+    const payload = rows.map((r, i) => ({
+      id: randomUUID(),
+      name: r.name,
+      cost: r.cost,
+      pdate: r.purchaseDate,
+      category: r.category,
+      series: r.series,
+      num: r.cardNumber,
+      grade: r.grade,
+      gco: r.gradingCompany,
+      cert: r.certNumber,
+      notes: r.notes,
+      status: r.sold ? "sold" : "available",
+      price: r.sold ? r.revenue : null,
+      sdate: r.sold ? r.saleDate : null,
+      fees: r.sold ? r.fees : null,
+      created: new Date(base - i).toISOString(),
+    }));
+    await client.query(
+      `INSERT INTO cards (
+        id, user_id, collection_id, name, purchase_price, purchase_date, category, series, card_number,
+        grade, grading_company, cert_number, notes, status, sale_price, sale_date, fees, created_at,
+        kind, import_batch
+      )
+      SELECT x.id, $1, $2, x.name, x.cost, x.pdate, x.category, x.series, x.num,
+             x.grade, x.gco, x.cert, x.notes, x.status, x.price, x.sdate, x.fees, x.created,
+             'card', $3
+      FROM jsonb_to_recordset($4::jsonb) AS x(
+        id uuid, name text, cost numeric, pdate date, category text, series text, num text,
+        grade text, gco text, cert text, notes text, status text, price numeric, sdate date,
+        fees numeric, created timestamptz
+      )`,
+      [userId, collectionId, batchId, JSON.stringify(payload)]
+    );
+    await client.query("COMMIT");
+    return rows.length;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export interface ImportBatch {
+  batchId: string;
+  userId: string;
+  collectionId: string;
+  collectionName: string;
+  count: number;
+  importedAt: string;
+}
+
+export async function listImportBatches(limit = 20): Promise<ImportBatch[]> {
+  const rows = await sql`
+    SELECT c.import_batch, c.user_id, c.collection_id, col.name AS collection_name,
+           COUNT(*)::int AS n, MAX(c.created_at) AS imported_at
+    FROM cards c JOIN collections col ON col.id = c.collection_id
+    WHERE c.import_batch IS NOT NULL
+    GROUP BY c.import_batch, c.user_id, c.collection_id, col.name
+    ORDER BY MAX(c.created_at) DESC
+    LIMIT ${limit}
+  `;
+  return rows.map((r) => ({
+    batchId: r.import_batch,
+    userId: r.user_id,
+    collectionId: r.collection_id,
+    collectionName: r.collection_name,
+    count: r.n,
+    importedAt: toIsoTimestamp(r.imported_at),
+  }));
+}
+
+// Undo: removes every product of one import.
+export async function deleteImportBatch(batchId: string): Promise<number> {
+  const rows = await sql`DELETE FROM cards WHERE import_batch = ${batchId} RETURNING id`;
+  return rows.length;
+}
+
+// Fills in or fixes a product's purchase date, or (sold only) its sale date.
+export async function updateCardDate(
+  userId: string,
+  cardId: string,
+  field: "purchase" | "sale",
+  date: string
+): Promise<UpdatePriceResult> {
+  const rows =
+    field === "purchase"
+      ? await sql`UPDATE cards SET purchase_date = ${date}::date WHERE id = ${cardId} AND user_id = ${userId} RETURNING id`
+      : await sql`UPDATE cards SET sale_date = ${date}::date WHERE id = ${cardId} AND user_id = ${userId} AND status = 'sold' RETURNING id`;
+  return rows.length > 0 ? "ok" : "not-found";
 }
 
 export type UpdatePriceResult = "ok" | "not-found";

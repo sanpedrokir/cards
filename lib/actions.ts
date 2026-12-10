@@ -49,7 +49,13 @@ import {
   updateCardSalePrice,
   upsertInvestment,
   upsertSubscriptionCustomer,
+  importCards,
+  listImportBatches,
+  deleteImportBatch,
+  updateCardDate,
+  readCollectionSummaries,
 } from "./store";
+import { parseGrid, MAX_IMPORT_ROWS } from "./import-parse";
 import { CURRENCIES, todayIso } from "./format";
 import type { Card, Sale } from "./types";
 import type { FormState } from "./form-state";
@@ -622,6 +628,94 @@ export async function updateCardSalePriceAction(
   return {};
 }
 
+// Product page pencils for Purchase Date / Sale Date (also fills blank
+// dates left by a spreadsheet import).
+export async function updateCardDateAction(
+  _prevState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const userId = await requirePageUserId();
+  const cardId = textField(formData, "cardId");
+  const field = textField(formData, "field");
+  const date = textField(formData, "date");
+  if (!cardId || (field !== "purchase" && field !== "sale")) return { error: "Missing product reference." };
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+    return { error: "Pick a date." };
+  }
+  if (date > todayIso()) return { error: "The date can't be in the future." };
+  if ((await updateCardDate(userId, cardId, field, date)) === "not-found") {
+    return { error: "Product not found." };
+  }
+  revalidateCardPaths(cardId);
+  return {};
+}
+
+// ---------- admin: spreadsheet import into a user's inventory ----------
+
+export interface AdminImportUser {
+  userId: string;
+  email: string;
+  collections: { id: string; name: string; count: number }[];
+}
+
+export async function adminFindUserAction(email: string): Promise<{ user?: AdminImportUser; error?: string }> {
+  await requireAdminUserId();
+  const wanted = String(email ?? "").trim().toLowerCase();
+  if (!wanted.includes("@")) return { error: "Enter the user's email address." };
+  const clerk = await clerkClient();
+  const { data } = await clerk.users.getUserList({ emailAddress: [wanted], limit: 1 });
+  const user = data[0];
+  if (!user) return { error: "No account with that email." };
+  const summaries = await readCollectionSummaries(user.id);
+  if (!summaries.length) return { error: "This user has no inventory yet. Ask them to open the app once." };
+  return {
+    user: {
+      userId: user.id,
+      email: user.primaryEmailAddress?.emailAddress ?? wanted,
+      collections: summaries.map(({ collection, cardCount }) => ({
+        id: collection.id,
+        name: collection.name,
+        count: cardCount,
+      })),
+    },
+  };
+}
+
+export async function adminImportAction(input: {
+  userId: string;
+  collectionId: string;
+  grid: string[][];
+}): Promise<{ count?: number; skipped?: number; error?: string }> {
+  await requireAdminUserId();
+  if (!Array.isArray(input.grid) || input.grid.length > MAX_IMPORT_ROWS + 50) {
+    return { error: `At most ${MAX_IMPORT_ROWS} rows per import.` };
+  }
+  const grid = input.grid.map((r) => (Array.isArray(r) ? r.slice(0, 60).map((c) => String(c ?? "").slice(0, 2000)) : []));
+  const { rows, problems, missingColumns } = parseGrid(grid);
+  if (missingColumns.length) return { error: `Missing column: ${missingColumns.join(", ")}.` };
+  if (!rows.length) return { error: "No products to import." };
+  const summaries = await readCollectionSummaries(String(input.userId));
+  if (!summaries.some((s) => s.collection.id === input.collectionId)) {
+    return { error: "That inventory doesn't belong to this user." };
+  }
+  const count = await importCards(String(input.userId), input.collectionId, randomUUID(), rows);
+  revalidatePath("/admin/import");
+  return { count, skipped: problems.length };
+}
+
+export async function adminUndoImportAction(batchId: string): Promise<{ count?: number; error?: string }> {
+  await requireAdminUserId();
+  if (!UUID_RE.test(String(batchId))) return { error: "Unknown import." };
+  const count = await deleteImportBatch(batchId);
+  revalidatePath("/admin/import");
+  return { count };
+}
+
+export async function adminListImports() {
+  await requireAdminUserId();
+  return listImportBatches();
+}
+
 export async function deleteCardAction(cardId: string): Promise<void> {
   const userId = await requirePageUserId();
   const card = await getCardById(userId, cardId);
@@ -1076,4 +1170,9 @@ export async function sellCard(
   revalidateCardPaths(cardId);
   if (tradedIn) redirect(`/cards/${tradedIn.id}?traded=1`);
   redirect(`/cards/${cardId}?sold=1`);
+}
+
+// Form version of the undo, for the confirm dialog on /admin/import.
+export async function adminUndoImportFormAction(batchId: string): Promise<void> {
+  await adminUndoImportAction(batchId);
 }

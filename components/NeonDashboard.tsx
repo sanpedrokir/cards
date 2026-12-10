@@ -28,7 +28,8 @@ function previousMonth(p: string): string {
 }
 
 function statsFor(cards: Card[], p: Period) {
-  const inPeriod = (d?: string) => !!d && (p === "all" || d.startsWith(p));
+  // A sale with a blank date (spreadsheet import) still counts in All time.
+  const inPeriod = (d?: string) => p === "all" || (!!d && d.startsWith(p));
   const sold = cards.filter((c) => c.sale && inPeriod(c.sale.saleDate));
   return {
     revenue: sold.reduce((s, c) => s + c.sale!.salePrice, 0),

@@ -9,6 +9,7 @@ import DeleteCardButton from "@/components/DeleteCardButton";
 import ArchiveCardButton from "@/components/ArchiveCardButton";
 import SaleCelebration from "@/components/SaleCelebration";
 import EditableAmount from "@/components/EditableAmount";
+import EditableDate from "@/components/EditableDate";
 import CardImage from "@/components/CardImage";
 import { updateCardPurchasePriceAction, updateCardSalePriceAction } from "@/lib/actions";
 import { KIND_INFO } from "@/lib/item-kinds";
@@ -110,7 +111,7 @@ export default async function CardDetailPage({
               Purchase Date
             </span>
             <span className="font-medium text-slate-900 dark:text-white">
-              {formatDate(card.purchaseDate)}
+              <EditableDate cardId={card.id} field="purchase" date={card.purchaseDate} ariaLabel="Edit purchase date" />
             </span>
           </div>
 
@@ -135,7 +136,7 @@ export default async function CardDetailPage({
                   Sale Date
                 </span>
                 <span className="font-medium text-slate-900 dark:text-white">
-                  {formatDate(card.sale.saleDate)}
+                  <EditableDate cardId={card.id} field="sale" date={card.sale.saleDate} ariaLabel="Edit sale date" />
                 </span>
               </div>
               {card.sale.fees !== undefined && (

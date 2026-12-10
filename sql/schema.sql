@@ -160,3 +160,10 @@ ALTER TABLE cards ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
 -- in-stock photos and names only. NULL = not shared.
 ALTER TABLE collections ADD COLUMN IF NOT EXISTS share_token TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS collections_share_token_key ON collections (share_token);
+
+-- Admin spreadsheet import: purchase date may be blank (filled in later from
+-- the product page), and each imported product carries its import's id so a
+-- whole import can be removed in one go.
+ALTER TABLE cards ALTER COLUMN purchase_date DROP NOT NULL;
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS import_batch UUID;
+CREATE INDEX IF NOT EXISTS cards_import_batch_idx ON cards (import_batch) WHERE import_batch IS NOT NULL;
