@@ -32,14 +32,11 @@ function previousMonth(p: string): string {
 function statsFor(cards: Card[], p: Period) {
   const inPeriod = (d?: string) => !!d && (p === "all" || d.startsWith(p));
   const sold = cards.filter((c) => c.sale && inPeriod(c.sale.saleDate));
-  const bought = cards.filter((c) => inPeriod(c.purchaseDate));
   return {
     revenue: sold.reduce((s, c) => s + c.sale!.salePrice, 0),
     costOfSold: sold.reduce((s, c) => s + c.purchasePrice, 0),
     pl: sold.reduce((s, c) => s + cardProfit(c), 0),
     soldCount: sold.length,
-    spent: bought.reduce((s, c) => s + c.purchasePrice, 0),
-    boughtCount: bought.length,
   };
 }
 
@@ -296,11 +293,7 @@ export default function NeonDashboard({
             <span className="text-xs text-slate-300">In Stock</span>
           </div>
           <div className="min-w-0 flex-1 divide-y divide-[#22306a] border-l border-[#22306a] pl-3 sm:pl-4">
-            <Row label="Stock Value" value={money(stockValue)} />
-            <Row
-              label={`Total Spent (${now.boughtCount})`}
-              value={money(now.spent)}
-            />
+            <Row label="Instock Cost" value={money(stockValue)} />
             <Row
               label={period === "all" ? "Sold (All time)" : "Sold (This Period)"}
               value={now.soldCount.toLocaleString()}
