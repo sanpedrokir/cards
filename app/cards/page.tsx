@@ -81,9 +81,9 @@ export default async function CardsPage({
   return (
     <div className="space-y-5">
       <CollectionSwitcher collections={collections} activeId={active.id} />
-      <div className="flex items-center justify-between">
-        <h1 className="page-title">My Vault</h1>
-        <div className="flex items-start gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="page-title whitespace-nowrap">My Vault</h1>
+        <div className="flex items-start gap-2 whitespace-nowrap">
           <ExportCsvButton />
           <Link href="/cards/new" prefetch={true} className="btn-primary-sm">
             <span className="text-base leading-none">+</span> Add Product

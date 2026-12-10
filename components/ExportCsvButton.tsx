@@ -54,7 +54,7 @@ export default function ExportCsvButton() {
         type="button"
         onClick={handleExport}
         disabled={busy}
-        className="inline-flex items-center gap-1.5 rounded-full border border-[#25336b] px-3 py-1.5 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10 disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#25336b] px-3 py-1.5 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10 disabled:opacity-60"
       >
         <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" aria-hidden="true">
           <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />

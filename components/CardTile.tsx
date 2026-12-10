@@ -40,7 +40,7 @@ export default function CardTile({
       <div className="mt-1.5 space-y-0.5 px-0.5">
         <div className="flex items-center gap-1.5">
           <span
-            className={`rounded px-1.5 py-px text-[10px] font-bold uppercase leading-4 tracking-wide ${
+            className={`shrink-0 whitespace-nowrap rounded px-1.5 py-px text-[10px] font-bold uppercase leading-4 tracking-wide ${
               sold
                 ? "bg-slate-600 text-slate-100"
                 : "bg-emerald-400 text-emerald-950"
