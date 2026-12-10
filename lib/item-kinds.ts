@@ -36,7 +36,7 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
   card: {
     label: "Card",
     plural: "Cards",
-    nameLabel: "Product Name",
+    nameLabel: "Item Name",
     category: { label: "Game / Sport" },
     series: { label: "Set / Series" },
     cardNumber: { label: "Card Number" },
@@ -66,7 +66,7 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
   other: {
     label: "Other",
     plural: "Other",
-    nameLabel: "Product Name",
+    nameLabel: "Item Name",
     category: { label: "Publisher / Brand" },
     series: { label: "Series / Line / Edition" },
     cardNumber: { label: "Issue / Model / Serial No." },

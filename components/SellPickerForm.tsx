@@ -158,7 +158,7 @@ export default function SellPickerForm({
             ⇄
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-base font-bold text-slate-900 dark:text-white">Trade Product</span>
+            <span className="block text-base font-bold text-slate-900 dark:text-white">Trade Item</span>
             <span className="block text-sm text-slate-600 dark:text-slate-300">
               Swapped it for another item? Tap to add what you received.
             </span>

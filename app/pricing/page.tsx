@@ -29,11 +29,18 @@ export default async function PricingPage() {
 
       <div className="surface mt-6 p-5">
         <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
-          <li>Track purchases, sales and profit for cards, books, bags and more</li>
-          <li>
-            Unlimited items (free accounts: up to {FREE_ITEM_LIMIT} in total)
-          </li>
-          <li>Unlimited inventories (free accounts: {FREE_COLLECTION_LIMIT})</li>
+          <li>Track purchases, sales and profit for your items</li>
+          {subscribed ? (
+            <>
+              <li>Unlimited items</li>
+              <li>Unlimited inventories</li>
+            </>
+          ) : (
+            <>
+              <li>Free plan: {FREE_COLLECTION_LIMIT} inventory and up to {FREE_ITEM_LIMIT} items</li>
+              <li>Subscribe for unlimited items and inventories</li>
+            </>
+          )}
         </ul>
 
         {subscribed ? (
