@@ -149,10 +149,7 @@ export default function NeonDashboard({
   const { user } = useUser();
   const greeting = useSyncExternalStore(noopSubscribe, greetingNow, () => "Hello,");
   const email = user?.primaryEmailAddress?.emailAddress;
-  const displayName =
-    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
-    user?.username ||
-    (email ? email.split("@")[0] : "");
+  const displayName = email ?? user?.username ?? "";
 
   const thisMonth = todayIso().slice(0, 7);
   const periods = useMemo(() => {
@@ -177,9 +174,9 @@ export default function NeonDashboard({
     <div className="space-y-5">
       {/* Greeting */}
       <div className="flex items-start justify-between gap-3">
-        <div className="border-l-[3px] border-emerald-400 pl-3">
+        <div className="min-w-0 border-l-[3px] border-emerald-400 pl-3">
           <p className="text-lg text-slate-200">{greeting}</p>
-          <p className="truncate text-lg font-bold text-white sm:text-xl">{displayName}</p>
+          <p className="truncate text-sm font-semibold text-white sm:text-base">{displayName}</p>
         </div>
         <Link
           href="/account"
