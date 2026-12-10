@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { getCardById, getInvestment } from "@/lib/store";
+import { getCardWithCurrency } from "@/lib/store";
 import { cardProfit } from "@/lib/calculations";
 import { formatDate, formatMoney } from "@/lib/format";
 import StatusBadge from "@/components/StatusBadge";
@@ -22,14 +22,9 @@ export default async function CardDetailPage({
   const { id } = await params;
   const { sold, traded } = await searchParams;
   const userId = await requirePageUserId();
-  const card = await getCardById(userId, id);
-
-  if (!card) notFound();
-
-  const investment = card.collectionId
-    ? await getInvestment(userId, card.collectionId)
-    : null;
-  const currency = investment?.currency ?? "SGD";
+  const found = await getCardWithCurrency(userId, id);
+  if (!found) notFound();
+  const { card, currency } = found;
   const profit = card.sale ? cardProfit(card) : null;
 
   const info = KIND_INFO[card.kind];

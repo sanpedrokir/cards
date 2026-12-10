@@ -44,6 +44,7 @@ import {
   updateCardPurchasePrice,
   updateCardSalePrice,
   upsertInvestment,
+  setInvestmentAmount,
   upsertSubscriptionCustomer,
 } from "./store";
 import { CURRENCIES, todayIso } from "./format";
@@ -568,14 +569,14 @@ export async function setInvestmentAmountAction(
   if (amount === undefined || amount < 0 || amount > MAX_AMOUNT) {
     return { error: "Enter a valid amount." };
   }
-  const collectionId = await resolveCollectionId(userId, formData.get("collectionId"));
-  const current = await getInvestment(userId, collectionId);
-  await upsertInvestment(userId, collectionId, {
-    amount,
-    currency: current?.currency ?? "SGD",
-    date: current?.date ?? todayIso(),
-    notes: current?.notes,
-  });
+  const requested = formData.get("collectionId");
+  const saved =
+    typeof requested === "string" &&
+    (await setInvestmentAmount(userId, requested, amount, todayIso()));
+  if (!saved) {
+    const collectionId = await resolveCollectionId(userId, requested);
+    await setInvestmentAmount(userId, collectionId, amount, todayIso());
+  }
   revalidateInvestmentPaths();
   return {};
 }

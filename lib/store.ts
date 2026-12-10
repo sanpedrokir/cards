@@ -590,6 +590,22 @@ export async function deleteCategory(
   return rows.length ? "ok" : "not-found";
 }
 
+// A product plus its inventory's currency, in one query (product page).
+export async function getCardWithCurrency(
+  userId: string,
+  id: string
+): Promise<{ card: Card; currency: string } | null> {
+  const rows = await sql`
+    SELECT c.*, ic.name AS category_name, i.currency AS inventory_currency
+    FROM cards c
+    LEFT JOIN item_categories ic ON ic.id = c.category_id
+    LEFT JOIN investment i ON i.collection_id = c.collection_id
+    WHERE c.id = ${id} AND c.user_id = ${userId}
+  `;
+  if (!rows.length) return null;
+  return { card: mapCard(rows[0]), currency: rows[0].inventory_currency ?? "SGD" };
+}
+
 export async function getCardById(userId: string, id: string): Promise<Card | null> {
   const rows = await sql`
     SELECT c.*, ic.name AS category_name
@@ -623,6 +639,27 @@ export async function upsertInvestment(
       investment_date = EXCLUDED.investment_date,
       notes = EXCLUDED.notes
   `;
+}
+
+// Sets just the amount of an inventory's investment in one round trip. Only
+// writes when the inventory belongs to the user; returns false otherwise.
+export async function setInvestmentAmount(
+  userId: string,
+  collectionId: string,
+  amount: number,
+  today: string
+): Promise<boolean> {
+  const rows = await sql`
+    INSERT INTO investment (user_id, collection_id, amount, currency, investment_date)
+    SELECT ${userId}::text, c.id, ${amount}::numeric, 'SGD', ${today}::date
+    FROM collections c WHERE c.id = ${collectionId} AND c.user_id = ${userId}
+    ON CONFLICT (collection_id) DO UPDATE SET
+      src_amount = CASE WHEN investment.amount = EXCLUDED.amount THEN investment.src_amount ELSE NULL END,
+      src_currency = CASE WHEN investment.amount = EXCLUDED.amount THEN investment.src_currency ELSE NULL END,
+      amount = EXCLUDED.amount
+    RETURNING collection_id
+  `;
+  return rows.length > 0;
 }
 
 export type PurchaseResult = "ok" | "card-limit-reached";

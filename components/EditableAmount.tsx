@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef, useState, useActionState } from "react";
-import { useRouter } from "next/navigation";
+import { useRef, useState, useActionState, useOptimistic } from "react";
 import { formatMoney } from "@/lib/format";
 import { initialFormState } from "@/lib/form-state";
 import type { FormState } from "@/lib/form-state";
@@ -39,15 +38,16 @@ export default function EditableAmount({
   align?: "start" | "end";
 }) {
   const [editing, setEditing] = useState(false);
-  const router = useRouter();
-  // Close the edit box once the save succeeds; keep it open to show an error.
-  const [state, formAction, isSaving] = useActionState(
+  // The new amount shows as soon as it is entered; the save runs behind it.
+  // The action revalidates, so its response already carries the fresh page.
+  const [shown, setShown] = useOptimistic(amount);
+  const [state, formAction] = useActionState(
     async (prev: FormState, formData: FormData): Promise<FormState> => {
+      setShown(Number(formData.get("amount")));
+      setEditing(false);
       const result = await action(prev, formData);
-      if (!result?.error) {
-        setEditing(false);
-        router.refresh();
-      }
+      // Reopen the box to show what went wrong.
+      if (result?.error) setEditing(true);
       return result;
     },
     initialFormState
@@ -77,7 +77,6 @@ export default function EditableAmount({
           required
           defaultValue={amount}
           autoFocus
-          disabled={isSaving}
           onBlur={handleBlur}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
@@ -85,9 +84,6 @@ export default function EditableAmount({
           }}
           className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-right text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 disabled:opacity-60 dark:border-[#25336b] dark:bg-[#081028]"
         />
-        {isSaving && (
-          <span className="text-xs text-slate-400 dark:text-slate-500">Saving…</span>
-        )}
         {state?.error && (
           <p className={`w-full text-xs text-rose-600 dark:text-rose-400 ${align === "start" ? "text-left" : "text-right"}`}>
             {state.error}
@@ -99,7 +95,7 @@ export default function EditableAmount({
 
   return (
     <span className="inline-flex items-center gap-1">
-      {formatMoney(amount, currency)}
+      {formatMoney(shown, currency)}
       <button
         type="button"
         onClick={() => setEditing(true)}
