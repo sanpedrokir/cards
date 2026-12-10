@@ -295,7 +295,7 @@ export default function NeonDashboard({
           <div className="min-w-0 flex-1 divide-y divide-[#22306a] border-l border-[#22306a] pl-3 sm:pl-4">
             <Row label="Instock Cost" value={money(stockValue)} />
             <Row
-              label={period === "all" ? "Sold (All time)" : "Sold (This Period)"}
+              label="Sold"
               value={now.soldCount.toLocaleString()}
             />
           </div>
