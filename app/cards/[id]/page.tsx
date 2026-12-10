@@ -51,7 +51,7 @@ export default async function CardDetailPage({
     <div className="mx-auto max-w-lg space-y-5">
       {sold === "1" && <SaleCelebration />}
       {traded === "1" && (
-        <p className="notice-success">Trade saved: your item is marked sold and this one is now in your vault.</p>
+        <p className="notice-success">Trade saved: your product is marked sold and this one is now in your vault.</p>
       )}
       <Link href="/cards" className="link-muted">
         ← Back to My Vault

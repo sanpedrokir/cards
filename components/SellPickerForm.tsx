@@ -67,7 +67,7 @@ export default function SellPickerForm({
       <input type="hidden" name="trade" value={trade ? "1" : ""} />
       <div>
         <label htmlFor="cardId" className="label-field">
-          Item *
+          Product *
         </label>
         <select
           id="cardId"
@@ -78,7 +78,7 @@ export default function SellPickerForm({
           className="input-field"
         >
           <option value="" disabled>
-            Select an item
+            Select a product
           </option>
           {cards.map((card) => (
             <option key={card.id} value={card.id}>
@@ -127,7 +127,7 @@ export default function SellPickerForm({
       {trade ? (
         <div className="space-y-4 rounded-xl border border-emerald-400/40 p-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="font-semibold text-slate-900 dark:text-white">Item you received</p>
+            <p className="font-semibold text-slate-900 dark:text-white">Product you received</p>
             <button
               type="button"
               onClick={() => setTrade(false)}
@@ -137,7 +137,7 @@ export default function SellPickerForm({
             </button>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Scan or enter the item you got in exchange. It&apos;s added to your vault like a new
+            Scan or enter the product you got in exchange. It&apos;s added to your vault like a new
             purchase.
           </p>
           <ItemFields
@@ -158,9 +158,9 @@ export default function SellPickerForm({
             ⇄
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-base font-bold text-slate-900 dark:text-white">Trade Item</span>
+            <span className="block text-base font-bold text-slate-900 dark:text-white">Trade Product</span>
             <span className="block text-sm text-slate-600 dark:text-slate-300">
-              Swapped it for another item? Tap to add what you received.
+              Swapped it for another product? Tap to add what you received.
             </span>
           </span>
           <span aria-hidden className="text-xl text-emerald-400">›</span>

@@ -39,9 +39,9 @@ export default async function NewCardPage({
       <div className="surface p-5">
         {atCardLimit ? (
           <div className="space-y-3 text-center">
-            <p className="font-semibold text-slate-900 dark:text-white">Item limit reached</p>
+            <p className="font-semibold text-slate-900 dark:text-white">Product limit reached</p>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Free accounts can add up to {cardLimit} items. Subscribe to add more.
+              Free accounts can add up to {cardLimit} products. Subscribe to add more.
             </p>
             <Link href="/pricing" className="btn-primary w-full">
               Subscribe

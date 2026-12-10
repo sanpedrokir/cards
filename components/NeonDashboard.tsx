@@ -258,7 +258,7 @@ export default function NeonDashboard({
           footer={prev ? <ChangeBadge value={change(now.revenue, prev.revenue)} /> : null}
         />
         <StatCard
-          label="Cost of items sold"
+          label="Cost of products sold"
           value={money(now.costOfSold)}
           footer={prev ? <ChangeBadge value={change(now.costOfSold, prev.costOfSold)} invert /> : null}
         />

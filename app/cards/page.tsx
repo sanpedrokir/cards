@@ -81,7 +81,7 @@ export default async function CardsPage({
       <div className="flex items-center justify-between">
         <h1 className="page-title">My Vault</h1>
         <Link href="/cards/new" prefetch={true} className="btn-primary-sm">
-          <span className="text-base leading-none">+</span> Add Item
+          <span className="text-base leading-none">+</span> Add Product
         </Link>
       </div>
 
@@ -106,7 +106,7 @@ export default async function CardsPage({
           <nav aria-label="Pagination" className="space-y-2 pt-2">
             <p className="text-center text-xs text-slate-500 dark:text-slate-400">
               Showing {firstShown}–{lastShown} of {totalCount}{" "}
-              {totalCount === 1 ? "item" : "items"}
+              {totalCount === 1 ? "product" : "products"}
             </p>
             {pageCount > 1 && (
               <div className="flex items-center justify-center gap-1">

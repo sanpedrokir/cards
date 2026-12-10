@@ -16,7 +16,7 @@ export default async function CollectionsPage() {
       <div>
         <h1 className="page-title">Inventories</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Each inventory keeps its own items, sales, profit and budget. Switch
+          Each inventory keeps its own products, sales, profit and budget. Switch
           between them from any page.
         </p>
       </div>

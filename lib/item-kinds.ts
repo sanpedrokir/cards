@@ -36,41 +36,41 @@ export const KIND_INFO: Record<ItemKind, KindInfo> = {
   card: {
     label: "Card",
     plural: "Cards",
-    nameLabel: "Item Name",
-    category: { label: "Game / Sport" },
-    series: { label: "Set / Series" },
-    cardNumber: { label: "Card Number" },
-    grade: { label: "Grade" },
+    nameLabel: "Product Name",
+    category: { label: "Brand / Game" },
+    series: { label: "Set / Series / Model" },
+    cardNumber: { label: "Number / Serial" },
+    grade: { label: "Grade / Condition" },
     graded: true,
   },
   book: {
     label: "Book",
     plural: "Books",
-    nameLabel: "Title",
-    category: { label: "Author" },
-    series: { label: "Edition / Year" },
-    cardNumber: { label: "ISBN" },
-    grade: { label: "Condition" },
+    nameLabel: "Product Name",
+    category: { label: "Brand / Game" },
+    series: { label: "Set / Series / Model" },
+    cardNumber: { label: "Number / Serial" },
+    grade: { label: "Grade / Condition" },
     graded: false,
   },
   bag: {
     label: "Bag",
     plural: "Bags",
-    nameLabel: "Bag Name",
-    category: { label: "Brand" },
-    series: { label: "Model" },
-    cardNumber: { label: "Serial / Date Code" },
-    grade: { label: "Condition" },
+    nameLabel: "Product Name",
+    category: { label: "Brand / Game" },
+    series: { label: "Set / Series / Model" },
+    cardNumber: { label: "Number / Serial" },
+    grade: { label: "Grade / Condition" },
     graded: false,
   },
   other: {
     label: "Other",
     plural: "Other",
-    nameLabel: "Item Name",
-    category: { label: "Publisher / Brand" },
-    series: { label: "Series / Line / Edition" },
-    cardNumber: { label: "Issue / Model / Serial No." },
-    grade: { label: "Condition / Grade" },
+    nameLabel: "Product Name",
+    category: { label: "Brand / Game" },
+    series: { label: "Set / Series / Model" },
+    cardNumber: { label: "Number / Serial" },
+    grade: { label: "Grade / Condition" },
     graded: false,
   },
 };
@@ -90,7 +90,7 @@ export interface ItemCategory {
   style: ItemKind;
 }
 
-// "item" for anything that isn't a card, so other-kind wording reads naturally.
-export function itemNoun(kind: ItemKind): string {
-  return kind === "other" ? "item" : KIND_INFO[kind].label.toLowerCase();
+// Every kind is called a "product" in the app.
+export function itemNoun(_kind?: ItemKind): string {
+  return "product";
 }

@@ -60,7 +60,7 @@ const accountIcon: IconFn = (active) => (
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: homeIcon },
   { href: "/cards", label: "My Vault", icon: vaultIcon },
-  { href: "/cards/new", label: "Add Item", icon: null },
+  { href: "/cards/new", label: "Add Product", icon: null },
   { href: "/sales", label: "Sell", icon: sellIcon },
   { href: "/account", label: "Account", icon: accountIcon },
 ] as const;
@@ -72,7 +72,7 @@ export default function Nav() {
   const { signOut } = useClerk();
 
   // "/cards" is a prefix of "/cards/new", so a plain startsWith() check would
-  // light up both "My Vault" and "Add Item" at once. Instead, pick the
+  // light up both "My Vault" and "Add Product" at once. Instead, pick the
   // single most specific (longest) matching href and only mark that one active.
   const matches = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -168,7 +168,7 @@ export default function Nav() {
                   href={item.href}
                   prefetch={true}
                   onClick={() => startNav(item.href)}
-                  aria-label="Add Item"
+                  aria-label="Add Product"
                   className="flex flex-1 justify-center py-2"
                 >
                   <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-[0_0_24px_rgba(46,240,138,0.55)] transition-transform active:scale-95">

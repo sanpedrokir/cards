@@ -41,7 +41,7 @@ export default async function DashboardPage({
             <CollectionSwitcher collections={collections} activeId={active.id} />
             {cards.length === 0 && (
               <p className="text-center text-sm text-white">
-                Welcome to Vaulted Intl! Tap + to record your first item.
+                Welcome to Vaulted Intl! Tap + to record your first product.
               </p>
             )}
           </>

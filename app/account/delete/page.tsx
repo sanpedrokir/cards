@@ -21,7 +21,7 @@ export default async function DeleteAccountPage() {
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Permanently delete your account and all of your data: inventories,
-          items, photos, budgets and sales. Any subscription is cancelled
+          products, photos, budgets and sales. Any subscription is cancelled
           immediately. This cannot be undone.
         </p>
         <DeleteAccountForm />

@@ -218,7 +218,7 @@ Extract these fields and reply with ONLY a JSON object, no markdown fences, no e
   "cardNumber": an issue, model or serial number only if clearly legible, or null. Never guess or invent characters
 }
 
-If you cannot identify the item at all, reply with {"error": "Could not identify the item in this photo."}`,
+If you cannot identify the item at all, reply with {"error": "Could not identify the product in this photo."}`,
 };
 
 const AUTO_PROMPT = `Look at this photo of a collectible item. First decide what it is:
@@ -249,7 +249,7 @@ Otherwise:
   "cardNumber": an issue, model or serial number only if clearly legible, or null. Never guess or invent characters
 }
 
-If you cannot identify the item at all, reply with {"error": "Could not identify the item in this photo."}`;
+If you cannot identify the item at all, reply with {"error": "Could not identify the product in this photo."}`;
 
 export async function analyzeCardPhoto(
   formData: FormData
@@ -498,7 +498,7 @@ async function addItemFromForm(
     return { error: `${KIND_INFO[kind].nameLabel} is required.` };
   }
   if (priceRequired && rawPrice === undefined) {
-    return { error: "Please enter the purchase price of the traded item." };
+    return { error: "Please enter the purchase price of the traded product." };
   }
   if (purchasePrice < 0 || purchasePrice > MAX_AMOUNT) {
     return { error: "Enter a valid purchase price." };
@@ -547,7 +547,7 @@ async function addItemFromForm(
   }
   if (result === "card-limit-reached") {
     return {
-      error: `Free accounts can add up to ${FREE_ITEM_LIMIT} items. Subscribe to add more.`,
+      error: `Free accounts can add up to ${FREE_ITEM_LIMIT} products. Subscribe to add more.`,
       upgrade: true,
     };
   }
@@ -609,7 +609,7 @@ export async function updateCardPurchasePriceAction(
 
   const result = await updateCardPurchasePrice(userId, cardId, amount);
   if (result === "not-found") {
-    return { error: "Item not found." };
+    return { error: "Product not found." };
   }
 
   revalidateCardPaths(cardId);
@@ -632,7 +632,7 @@ export async function updateCardSalePriceAction(
   }
 
   if ((await updateCardSalePrice(userId, cardId, amount)) === "not-found") {
-    return { error: "Item not found." };
+    return { error: "Product not found." };
   }
 
   revalidateCardPaths(cardId);
@@ -709,11 +709,8 @@ export async function createCollectionAction(
   const error = collectionNameError(name, collections.map((c) => c.name));
   if (error || !name) return { error: error ?? "Enter an inventory name." };
 
-  const rawKind = formData.get("kind");
-  if (rawKind !== "card" && rawKind !== "other") {
-    return { error: "Please choose a type: Cards or Others." };
-  }
-  const kind = rawKind;
+  // Every new inventory takes any product; the scan decides the fields per photo.
+  const kind = formData.get("kind") === "other" ? "other" : "card";
   const result = await createCollection(userId, name, await getCollectionLimit(userId), kind);
   if (!result.ok) {
     return {
@@ -983,7 +980,7 @@ export async function sellCard(
   const notes = textField(formData, "notes")?.slice(0, MAX_TEXT_LENGTH);
 
   if (!cardId) {
-    return { error: "Please select an item to sell." };
+    return { error: "Please select a product to sell." };
   }
   if (salePrice === undefined || salePrice < 0 || salePrice > MAX_AMOUNT) {
     return { error: "Please enter the sale amount." };
@@ -994,7 +991,7 @@ export async function sellCard(
 
   const card = await getCardById(userId, cardId);
   if (!card) {
-    return { error: "Item not found." };
+    return { error: "Product not found." };
   }
   if (card.status === "sold") {
     return { error: "This card has already been sold." };

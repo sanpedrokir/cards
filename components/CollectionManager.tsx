@@ -163,8 +163,6 @@ function CloseIcon() {
 
 function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number | null }) {
   const [state, formAction] = useActionState(createCollectionAction, initialFormState);
-  // No default: the user must choose a type (checked in-app, not by the browser).
-  const [kind, setKind] = useState<"card" | "other" | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
   if (atLimit) {
@@ -190,10 +188,7 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
       noValidate
       onSubmit={(e) => {
         const name = (e.currentTarget.elements.namedItem("name") as HTMLInputElement).value.trim();
-        if (!kind) {
-          e.preventDefault();
-          setLocalError("Please choose a type: Cards or Others.");
-        } else if (!name) {
+        if (!name) {
           e.preventDefault();
           setLocalError("Please enter a name for the inventory.");
         } else {
@@ -205,40 +200,7 @@ function NewCollectionForm({ atLimit, limit }: { atLimit: boolean; limit: number
       <label htmlFor="new-collection-name" className="label-field">
         New inventory
       </label>
-      <input type="hidden" name="kind" value={kind ?? ""} />
-      <p className="text-xs text-slate-500 dark:text-slate-400">Choose a type *</p>
-      <div role="radiogroup" aria-label="Inventory type" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        {([
-          ["card", "Cards"],
-          ["other", "Others (e.g. Comics, Collectibles)"],
-        ] as const).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={kind === value}
-            onClick={() => {
-              setKind(value);
-              setLocalError(null);
-            }}
-            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-colors ${
-              kind === value
-                ? "border-emerald-400 bg-emerald-400/10 text-slate-900 dark:text-white"
-                : "border-slate-300 text-slate-600 hover:border-slate-400 dark:border-white/15 dark:text-slate-300"
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
-                kind === value ? "border-emerald-400" : "border-slate-400 dark:border-slate-500"
-              }`}
-            >
-              {kind === value && <span className="h-2 w-2 rounded-full bg-emerald-400" />}
-            </span>
-            {label}
-          </button>
-        ))}
-      </div>
+      <input type="hidden" name="kind" value="card" />
       <div className="flex items-center gap-2">
         <input
           id="new-collection-name"
@@ -334,8 +296,7 @@ function CollectionRow({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-slate-500 dark:text-slate-400">
-          {collection.cardCount} {collection.cardCount === 1 ? "item" : "items"}
-          {collection.kind === "other" && " · Collectibles"}
+          {collection.cardCount} {collection.cardCount === 1 ? "product" : "products"}
           {isActive && (
             <span className="ml-2 font-semibold text-amber-700 dark:text-amber-400">
               · Current
@@ -371,7 +332,7 @@ function CollectionRow({
                 triggerLabel="Delete"
                 triggerClassName="text-sm font-medium text-rose-600 underline-offset-2 hover:underline dark:text-rose-400"
                 title={`Delete "${collection.name}"?`}
-                message={`This permanently deletes the inventory and all ${collection.cardCount} of its items, sales and budget. This cannot be undone.`}
+                message={`This permanently deletes the inventory and all ${collection.cardCount} of its products, sales and budget. This cannot be undone.`}
                 confirmLabel="Delete inventory"
                 danger
               />
