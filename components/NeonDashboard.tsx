@@ -161,6 +161,8 @@ export default function NeonDashboard({
   const inStock = stock.length;
   const stockValue = stock.reduce((s, c) => s + c.purchasePrice, 0);
   const plPositive = now.pl >= 0;
+  // P/L as a share of revenue (after fees); none until something is sold.
+  const margin = now.revenue > 0 ? (now.pl / now.revenue) * 100 : null;
   const money = (n: number) => formatMoney(n, currency);
 
   return (
@@ -243,7 +245,7 @@ export default function NeonDashboard({
         </div>
       </div>
 
-      {/* Revenue / Cost of products sold / Instock Cost */}
+      {/* Revenue / Cost of products sold / P/L Margin */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <StatCard
           label="Revenue"
@@ -255,7 +257,19 @@ export default function NeonDashboard({
           value={money(now.costOfSold)}
           footer={prev ? <ChangeBadge value={change(now.costOfSold, prev.costOfSold)} invert /> : null}
         />
-        <StatCard label="Instock Cost" value={money(stockValue)} footer={null} />
+        <StatCard
+          label="P/L Margin"
+          value={
+            margin === null ? (
+              <span className="text-slate-400">–</span>
+            ) : (
+              <span className={margin >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                {margin.toFixed(2)}%
+              </span>
+            )
+          }
+          footer={null}
+        />
       </div>
 
       {/* Inventory overview */}
