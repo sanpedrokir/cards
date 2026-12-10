@@ -220,7 +220,7 @@ export default function SellPickerForm({
 
           <div>
             <label htmlFor="fees" className="label-field">
-              Fees <span className="text-slate-400">(optional)</span>
+              Other Fees <span className="text-slate-400">(optional)</span>
             </label>
             <input
               id="fees"

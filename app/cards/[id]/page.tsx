@@ -140,7 +140,7 @@ export default async function CardDetailPage({
               {card.sale.fees !== undefined && (
                 <div className="flex justify-between">
                   <span className="text-slate-500 dark:text-slate-400">
-                    Fees
+                    Other Fees
                   </span>
                   <span className="font-medium text-slate-900 dark:text-white">
                     {formatMoney(card.sale.fees, currency)}
