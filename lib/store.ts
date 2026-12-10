@@ -391,30 +391,39 @@ export async function readCollectionSummaries(
   }));
 }
 
+export const CARD_SORTS = ["newest", "oldest", "cost_high", "cost_low", "profit_high", "profit_low"] as const;
+export type CardSort = (typeof CARD_SORTS)[number];
+
 export interface CardsPageOptions {
   status: string;
   categoryId: string; // "all" or an item_categories id
   query: string;
   page: number;
   pageSize: number;
+  sort: CardSort;
+  // Sale-date range (YYYY-MM-DD, inclusive); null = open-ended.
+  from: string | null;
+  to: string | null;
 }
 
 export interface CardsPageResult {
   cards: Card[];
   totalCount: number;
+  // Totals over every matching product (all pages), for the sold views.
+  revenue: number;
+  profit: number;
 }
 
-// Fetches only the one page of cards actually being displayed (with their
-// full embedded photo), instead of the Vaulted Cards list loading every
-// card a user owns on every visit just to filter/slice it in memory.
 export async function getCardsPage(
   userId: string,
   collectionId: string,
-  { status, categoryId, query, page, pageSize }: CardsPageOptions
+  { status, categoryId, query, page, pageSize, sort, from, to }: CardsPageOptions
 ): Promise<CardsPageResult> {
   const offset = (Math.max(1, page) - 1) * pageSize;
   // Escape LIKE wildcards so searching "100%" or "a_b" matches literally.
   const likeQuery = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+  // Sold lists date by the sale; the others by when the product was added.
+  const bySale = status === "sold" || status === "archived";
 
   const [rows, countRows] = await Promise.all([
     sql`
@@ -424,22 +433,39 @@ export async function getCardsPage(
              ELSE archived_at IS NULL AND (${status} = 'all' OR status = ${status}) END)
         AND (${categoryId} = 'all' OR category_id::text = ${categoryId})
         AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
-      ORDER BY created_at DESC
+        AND (${from}::date IS NULL OR sale_date >= ${from}::date)
+        AND (${to}::date IS NULL OR sale_date <= ${to}::date)
+      ORDER BY
+        CASE WHEN ${sort} = 'cost_high' THEN purchase_price END DESC NULLS LAST,
+        CASE WHEN ${sort} = 'cost_low' THEN purchase_price END ASC NULLS LAST,
+        CASE WHEN ${sort} = 'profit_high' THEN sale_price - purchase_price - COALESCE(fees, 0) END DESC NULLS LAST,
+        CASE WHEN ${sort} = 'profit_low' THEN sale_price - purchase_price - COALESCE(fees, 0) END ASC NULLS LAST,
+        CASE WHEN ${sort} = 'oldest' AND ${bySale} THEN sale_date END ASC NULLS LAST,
+        CASE WHEN ${sort} = 'oldest' THEN created_at END ASC,
+        CASE WHEN ${bySale} THEN sale_date END DESC NULLS LAST,
+        created_at DESC
       LIMIT ${pageSize} OFFSET ${offset}
     `,
     sql`
-      SELECT COUNT(*) AS total FROM cards
+      SELECT COUNT(*) AS total,
+             COALESCE(SUM(sale_price), 0) AS revenue,
+             COALESCE(SUM(sale_price - purchase_price - COALESCE(fees, 0)), 0) AS profit
+      FROM cards
       WHERE user_id = ${userId} AND collection_id = ${collectionId}
         AND (CASE WHEN ${status} = 'archived' THEN archived_at IS NOT NULL
              ELSE archived_at IS NULL AND (${status} = 'all' OR status = ${status}) END)
         AND (${categoryId} = 'all' OR category_id::text = ${categoryId})
         AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
+        AND (${from}::date IS NULL OR sale_date >= ${from}::date)
+        AND (${to}::date IS NULL OR sale_date <= ${to}::date)
     `,
   ]);
 
   return {
     cards: rows.map(mapCard),
     totalCount: toNumber(countRows[0].total),
+    revenue: toNumber(countRows[0].revenue),
+    profit: toNumber(countRows[0].profit),
   };
 }
 
@@ -492,6 +518,8 @@ export interface BulkTarget {
   ids: string[] | null;
   categoryId: string; // "all" or a category id
   query: string;
+  from: string | null;
+  to: string | null;
 }
 
 // The only bulk change My Vault allows: archive sold products (shown to the
@@ -504,7 +532,7 @@ export async function bulkCardsOp(
   target: BulkTarget
 ): Promise<{ count: number }> {
   const ids = target.ids;
-  const { categoryId, query } = target;
+  const { categoryId, query, from, to } = target;
   const likeQuery = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
   const archive = op === "archive";
   const rows = await sql`
@@ -515,6 +543,8 @@ export async function bulkCardsOp(
       AND (${ids}::uuid[] IS NULL OR id = ANY(${ids}::uuid[]))
       AND (${categoryId} = 'all' OR category_id::text = ${categoryId})
       AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
+      AND (${from}::date IS NULL OR sale_date >= ${from}::date)
+      AND (${to}::date IS NULL OR sale_date <= ${to}::date)
     RETURNING id
   `;
   return { count: rows.length };

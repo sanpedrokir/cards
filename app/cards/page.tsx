@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { getInvestment, getCardsPage, getCategoriesInCollection, countArchived } from "@/lib/store";
+import {
+  getInvestment,
+  getCardsPage,
+  getCategoriesInCollection,
+  countArchived,
+  CARD_SORTS,
+  type CardSort,
+} from "@/lib/store";
+import { formatMoney } from "@/lib/format";
 import { withActiveCollection } from "@/lib/collections";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
 import SelectableCardGrid from "@/components/SelectableCardGrid";
@@ -30,10 +38,35 @@ function pageNumbers(current: number, total: number): Array<number | "…"> {
 export default async function CardsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; cat?: string; q?: string; page?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    cat?: string;
+    q?: string;
+    page?: string;
+    sort?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
-  const { status: statusParam = "all", cat: catParam, q = "", page: pageParam } = await searchParams;
+  const {
+    status: statusParam = "all",
+    cat: catParam,
+    q = "",
+    page: pageParam,
+    sort: sortParam,
+    from: fromParam,
+    to: toParam,
+  } = await searchParams;
   const status = ["available", "sold", "archived"].includes(statusParam) ? statusParam : "all";
+  const soldView = status === "sold" || status === "archived";
+  // Profit sorting and the sale-date range only make sense for sold products.
+  const sort: CardSort =
+    CARD_SORTS.includes(sortParam as CardSort) && (soldView || !sortParam!.startsWith("profit"))
+      ? (sortParam as CardSort)
+      : "newest";
+  const isoDate = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const from = soldView ? isoDate(fromParam) : null;
+  const to = soldView ? isoDate(toParam) : null;
   // Category ids are UUIDs; anything else means "all".
   const cat = catParam && /^[0-9a-f-]{36}$/i.test(catParam) ? catParam : "all";
   const userId = await requirePageUserId();
@@ -43,11 +76,11 @@ export default async function CardsPage({
   const {
     collections,
     active,
-    data: [investment, { cards, totalCount }, usedCategories, archivedCount],
+    data: [investment, { cards, totalCount, revenue, profit }, usedCategories, archivedCount],
   } = await withActiveCollection(userId, (id) =>
     Promise.all([
       getInvestment(userId, id),
-      getCardsPage(userId, id, { status, categoryId: cat, query, page, pageSize: PAGE_SIZE }),
+      getCardsPage(userId, id, { status, categoryId: cat, query, page, pageSize: PAGE_SIZE, sort, from, to }),
       getCategoriesInCollection(userId, id),
       countArchived(userId, id),
     ])
@@ -56,15 +89,7 @@ export default async function CardsPage({
   const pageCount = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   // A stale link to a page that no longer exists (e.g. after deleting cards)
   // would otherwise show an empty list with "Showing 25–24".
-  if (page > pageCount && totalCount > 0) {
-    const params = new URLSearchParams();
-    if (status !== "all") params.set("status", status);
-    if (cat !== "all") params.set("cat", cat);
-    if (q) params.set("q", q);
-    if (pageCount > 1) params.set("page", String(pageCount));
-    const qs = params.toString();
-    redirect(qs ? `/cards?${qs}` : "/cards");
-  }
+  if (page > pageCount && totalCount > 0) redirect(pageHref(pageCount));
   const firstShown = (page - 1) * PAGE_SIZE + 1;
   const lastShown = Math.min(totalCount, firstShown + cards.length - 1);
 
@@ -73,6 +98,9 @@ export default async function CardsPage({
     if (status !== "all") params.set("status", status);
     if (cat !== "all") params.set("cat", cat);
     if (q) params.set("q", q);
+    if (sort !== "newest") params.set("sort", sort);
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
     if (p > 1) params.set("page", String(p));
     const qs = params.toString();
     return qs ? `/cards?${qs}` : "/cards";
@@ -95,6 +123,10 @@ export default async function CardsPage({
         defaultQuery={q}
         defaultStatus={status}
         defaultCategory={cat}
+        defaultSort={sort}
+        defaultFrom={from ?? ""}
+        defaultTo={to ?? ""}
+        soldView={soldView}
         // Only offer a category filter once the inventory uses more than one.
         categories={usedCategories.length > 1 || cat !== "all" ? usedCategories : []}
       />
@@ -115,13 +147,33 @@ export default async function CardsPage({
         </p>
       )}
 
+      {soldView && (from || to) && totalCount > 0 && (
+        <div className="surface grid grid-cols-3 gap-2 p-3 text-center">
+          <div>
+            <p className="text-xs text-slate-400">Sold</p>
+            <p className="font-bold tabular-nums text-white">{totalCount.toLocaleString()}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-400">Revenue</p>
+            <p className="font-bold tabular-nums text-white">{formatMoney(revenue, currency)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-400">P/L</p>
+            <p className={`font-bold tabular-nums ${profit >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+              {profit < 0 ? "−" : ""}
+              {formatMoney(Math.abs(profit), currency)}
+            </p>
+          </div>
+        </div>
+      )}
+
       {cards.length === 0 ? (
         <p className="surface-dashed p-8">Nothing found.</p>
       ) : (
         <>
           <SelectableCardGrid
             // A new filter or page starts a fresh selection.
-            key={`${status}|${cat}|${query}|${page}`}
+            key={`${status}|${cat}|${query}|${page}|${sort}|${from}|${to}`}
             cards={cards}
             currency={currency}
             totalCount={totalCount}
@@ -129,6 +181,8 @@ export default async function CardsPage({
             collectionId={active.id}
             categoryId={cat}
             query={query}
+            from={from}
+            to={to}
           />
 
           <nav aria-label="Pagination" className="space-y-2 pt-2">

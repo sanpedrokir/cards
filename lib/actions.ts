@@ -83,7 +83,7 @@ function numberField(formData: FormData, name: string): number | undefined {
 // anything, which Postgres would reject with a 500. Fall back to undefined.
 function dateField(formData: FormData, name: string): string | undefined {
   const raw = textField(formData, name);
-  if (!raw || !/^d{4}-d{2}-d{2}$/.test(raw)) return undefined;
+  if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return undefined;
   return Number.isNaN(Date.parse(raw)) ? undefined : raw;
 }
 
@@ -662,6 +662,8 @@ export async function bulkCardsAction(input: {
   all: boolean;
   categoryId: string;
   query: string;
+  from?: string | null;
+  to?: string | null;
 }): Promise<{ count?: number; error?: string }> {
   const userId = await requirePageUserId();
   if (input.op !== "archive" && input.op !== "restore") {
@@ -672,12 +674,15 @@ export async function bulkCardsAction(input: {
   const categoryId =
     typeof input.categoryId === "string" && UUID_RE.test(input.categoryId) ? input.categoryId : "all";
   const query = typeof input.query === "string" ? input.query.trim().toLowerCase().slice(0, 100) : "";
+  const isoDate = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
   const collectionId = await resolveCollectionId(userId, input.collectionId);
 
   const { count } = await bulkCardsOp(userId, collectionId, input.op, {
     ids,
     categoryId,
     query,
+    from: isoDate(input.from),
+    to: isoDate(input.to),
   });
   revalidateCardPaths();
   return { count };

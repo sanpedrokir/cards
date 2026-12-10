@@ -38,6 +38,8 @@ export default function SelectableCardGrid({
   collectionId,
   categoryId,
   query,
+  from,
+  to,
 }: {
   cards: Card[];
   currency: string;
@@ -46,6 +48,9 @@ export default function SelectableCardGrid({
   collectionId: string;
   categoryId: string;
   query: string;
+  // Sale-date range of the list, so "Select all" means the same products.
+  from: string | null;
+  to: string | null;
 }) {
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -87,6 +92,8 @@ export default function SelectableCardGrid({
           all,
           categoryId,
           query,
+          from,
+          to,
         });
         if (result.error) {
           setError(result.error);
