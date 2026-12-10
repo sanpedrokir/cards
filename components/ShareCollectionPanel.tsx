@@ -74,8 +74,7 @@ export default function ShareCollectionPanel({
   return (
     <div className="space-y-2 border-t border-white/10 pt-3">
       <p className="text-xs text-slate-400">
-        Anyone with this link can see the photos and names of products in stock. Prices, costs and
-        sales stay private.
+        Share your products that are in stock only. Prices, costs and sales will not be shared.
       </p>
       <input
         readOnly
