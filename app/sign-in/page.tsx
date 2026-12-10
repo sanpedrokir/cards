@@ -236,7 +236,9 @@ function SignInForm() {
                   setFormError(null);
                   setStep("password");
                 }}
-                className="w-full text-center text-sm font-medium text-slate-400 dark:text-slate-500"
+                // Invisible but still tappable (for the App Store reviewer). To show it
+                // again, put back: text-slate-400 dark:text-slate-500
+                className="w-full select-none text-center text-sm font-medium text-transparent"
               >
                 Sign in with a password instead
               </button>
