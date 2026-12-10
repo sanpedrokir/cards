@@ -6,7 +6,7 @@ import { useState } from "react";
 export default function InviteFriendButton() {
   const [note, setNote] = useState<string | null>(null);
   const url = "https://vaultedintl.com";
-  const text = "I track my collectibles' purchases, sales and profit with Vaulted Intl. Try it free:";
+  const text = "Try this Vaulted Inventory for free:";
 
   async function invite() {
     setNote(null);
