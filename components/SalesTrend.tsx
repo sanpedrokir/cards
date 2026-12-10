@@ -3,13 +3,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { todayIso } from "@/lib/format";
 import type { Card } from "@/lib/types";
+import { cardProfit } from "@/lib/calculations";
 
-// "Sales Trend": revenue (sale prices) over time as a glowing area line.
+// "Performance": revenue (sale prices) or P/L (after cost and fees) over time
+// as a glowing area line.
 // Days for the short ranges, months for the year. Touch or hover a point to
 // read its exact amount; a hidden table carries the same numbers for screen
 // readers.
 
 type Range = "7d" | "30d" | "90d" | "12m";
+type Metric = "revenue" | "pl";
+const METRICS: { value: Metric; label: string }[] = [
+  { value: "revenue", label: "Revenue" },
+  { value: "pl", label: "P/L" },
+];
 const RANGES: { value: Range; label: string }[] = [
   { value: "7d", label: "Last 7 Days" },
   { value: "30d", label: "Last 30 Days" },
@@ -39,7 +46,7 @@ function monthLabel(ym: string): string {
   return `${MONTHS[Number(ym.slice(5, 7)) - 1]} '${ym.slice(2, 4)}`;
 }
 
-function buckets(cards: Card[], range: Range) {
+function buckets(cards: Card[], range: Range, metric: Metric) {
   const today = todayIso();
   const keys: string[] = [];
   if (range === "12m") {
@@ -54,7 +61,8 @@ function buckets(cards: Card[], range: Range) {
     const d = c.sale?.saleDate;
     if (!d) continue;
     const k = d.slice(0, len);
-    if (totals.has(k)) totals.set(k, totals.get(k)! + c.sale!.salePrice);
+    const v = metric === "pl" ? cardProfit(c) : c.sale!.salePrice;
+    if (totals.has(k)) totals.set(k, totals.get(k)! + v);
   }
   return keys.map((k) => ({
     key: k,
@@ -71,8 +79,17 @@ function niceMax(v: number): number {
   return 10 * p;
 }
 
+// The value axis: always includes zero, rounded ends, and room below zero
+// when P/L has losses.
+function axisRange(values: number[]): { lo: number; hi: number } {
+  const most = Math.max(0, ...values);
+  const least = Math.min(0, ...values);
+  if (most === 0 && least === 0) return { lo: 0, hi: 100 };
+  return { lo: least < 0 ? -niceMax(-least) : 0, hi: most > 0 ? niceMax(most) : 0 };
+}
+
 // Monotone cubic curve (Fritsch–Carlson): smooth like the design, but it never
-// dips below zero or overshoots a point.
+// overshoots a point (so a flat stretch stays flat).
 function smoothPath(pts: { x: number; y: number }[]): string {
   const n = pts.length;
   if (n === 0) return "";
@@ -107,8 +124,9 @@ function smoothPath(pts: { x: number; y: number }[]): string {
 
 export default function SalesTrend({ cards, currency }: { cards: Card[]; currency: string }) {
   const [range, setRange] = useState<Range>("30d");
+  const [metric, setMetric] = useState<Metric>("revenue");
   const [hover, setHover] = useState<number | null>(null);
-  const data = useMemo(() => buckets(cards, range), [cards, range]);
+  const data = useMemo(() => buckets(cards, range, metric), [cards, range, metric]);
   // Draw at the real on-screen width so labels stay the same size on phones
   // and tablets (a fixed viewBox would blow the text up on wide screens).
   const boxRef = useRef<HTMLDivElement>(null);
@@ -145,21 +163,21 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
   const plotW = W - left - right;
   const plotH = H - top - bottom;
 
-  const max = niceMax(Math.max(...data.map((d) => d.value)));
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max);
+  const { lo, hi } = axisRange(data.map((d) => d.value));
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => lo + f * (hi - lo));
   const x = (i: number) => left + (data.length === 1 ? plotW / 2 : (i / (data.length - 1)) * plotW);
-  const y = (v: number) => top + plotH - (v / max) * plotH;
+  const y = (v: number) => top + plotH - ((v - lo) / (hi - lo)) * plotH;
   const pts = data.map((d, i) => ({ x: x(i), y: y(d.value) }));
   const line = smoothPath(pts);
-  const area = `${line} L${x(data.length - 1)},${top + plotH} L${x(0)},${top + plotH} Z`;
-  const hasSales = data.some((d) => d.value > 0);
+  const area = `${line} L${x(data.length - 1)},${y(0)} L${x(0)},${y(0)} Z`;
+  const hasSales = data.some((d) => d.value !== 0);
   const total = data.reduce((s, d) => s + d.value, 0);
   const xLabels =
     W > 600
       ? [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (data.length - 1)))
       : [0, Math.floor((data.length - 1) / 2), data.length - 1];
   // Markers on sale days (and the latest point), so a long range isn't a row of beads.
-  const showDot = (i: number) => data[i].value > 0 || i === data.length - 1;
+  const showDot = (i: number) => data[i].value !== 0 || i === data.length - 1;
 
   function onPointer(e: React.PointerEvent<SVGSVGElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -175,7 +193,7 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <h2 id="sales-trend-title" className="text-lg font-bold text-white">
-            Sales Trend
+            Performance
           </h2>
         </div>
         <label className="relative inline-flex items-center">
@@ -200,8 +218,32 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
         </label>
       </div>
 
-      <p className="mt-1 text-sm text-slate-400">
-        {full.format(total)} in sales
+      <div role="tablist" aria-label="Show" className="mt-3 flex gap-2">
+        {METRICS.map((m) => (
+          <button
+            key={m.value}
+            type="button"
+            role="tab"
+            aria-selected={metric === m.value}
+            onClick={() => {
+              setMetric(m.value);
+              setHover(null);
+            }}
+            className={metric === m.value ? "pill-active" : "pill"}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <p className="mt-2 text-sm text-slate-400">
+        {metric === "pl" ? (
+          <>
+            <span className={total < 0 ? "text-rose-400" : "text-emerald-400"}>{full.format(total)}</span> P/L
+          </>
+        ) : (
+          <>{full.format(total)} in revenue</>
+        )}
         {hasSales ? "" : " (no sales in this period yet)"}
       </p>
 
@@ -210,7 +252,7 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
           viewBox={`0 0 ${W} ${H}`}
           className="block h-auto w-full touch-pan-y select-none"
           role="img"
-          aria-label={`Sales trend, ${RANGES.find((r) => r.value === range)!.label}: ${full.format(total)} in total`}
+          aria-label={`${metric === "pl" ? "P/L" : "Revenue"}, ${RANGES.find((r) => r.value === range)!.label}: ${full.format(total)} in total`}
           onPointerMove={onPointer}
           onPointerDown={onPointer}
           onPointerLeave={() => setHover(null)}
@@ -225,7 +267,7 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
           {/* Recessive grid and y-axis labels */}
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={left} x2={W - right} y1={y(t)} y2={y(t)} stroke="#22306a" strokeWidth={1} strokeDasharray={t === 0 ? undefined : "3 4"} />
+              <line x1={left} x2={W - right} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#3a4a85" : "#22306a"} strokeWidth={1} strokeDasharray={t === 0 ? undefined : "3 4"} />
               <text x={left - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" fontSize={11} fill="#94a3b8">
                 {compact.format(t)}
               </text>
@@ -267,7 +309,9 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
             className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg border border-[#25336b] bg-[#081028]/95 px-2.5 py-1.5 text-center shadow-lg"
             style={{ left: `${Math.min(85, Math.max(15, (pts[hover].x / W) * 100))}%` }}
           >
-            <p className="text-sm font-bold tabular-nums text-white">{full.format(h.value)}</p>
+            <p className={`text-sm font-bold tabular-nums ${metric === "pl" && h.value < 0 ? "text-rose-400" : "text-white"}`}>
+              {full.format(h.value)}
+            </p>
             <p className="text-[11px] text-slate-400">{h.label}</p>
           </div>
         )}
@@ -275,11 +319,11 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
 
       {/* The same numbers as a table, for screen readers. */}
       <table className="sr-only">
-        <caption>Sales by {range === "12m" ? "month" : "day"}</caption>
+        <caption>{metric === "pl" ? "P/L" : "Revenue"} by {range === "12m" ? "month" : "day"}</caption>
         <thead>
           <tr>
             <th scope="col">{range === "12m" ? "Month" : "Date"}</th>
-            <th scope="col">Sales</th>
+            <th scope="col">{metric === "pl" ? "P/L" : "Revenue"}</th>
           </tr>
         </thead>
         <tbody>
