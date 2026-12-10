@@ -14,6 +14,7 @@ import { initialFormState } from "@/lib/form-state";
 import SubmitButton from "./SubmitButton";
 import ConfirmSubmitButton from "./ConfirmSubmitButton";
 import CollectionAvatar from "./CollectionAvatar";
+import ShareCollectionPanel from "./ShareCollectionPanel";
 
 export interface CollectionSummary {
   id: string;
@@ -21,6 +22,7 @@ export interface CollectionSummary {
   cardCount: number;
   iconUrl?: string;
   kind: "card" | "other";
+  shareToken?: string;
 }
 
 function CameraIcon() {
@@ -340,6 +342,11 @@ function CollectionRow({
           )}
         </div>
       </div>
+      <ShareCollectionPanel
+        collectionId={collection.id}
+        collectionName={collection.name}
+        initialToken={collection.shareToken}
+      />
       </div>
     </div>
   );

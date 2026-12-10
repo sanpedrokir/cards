@@ -2,6 +2,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import { requireSignedInUserId } from "@/lib/auth-helpers";
 import Link from "next/link";
 import SignOutButton from "@/components/SignOutButton";
+import InviteFriendButton from "@/components/InviteFriendButton";
 
 export const metadata = {
   title: "Account — Vaulted Intl",
@@ -30,6 +31,7 @@ export default async function AccountPage() {
         <Link href="/pricing" className="btn-secondary w-full">
           Plan &amp; subscription
         </Link>
+        <InviteFriendButton />
         <a href="mailto:vaultedsup@gmail.com" className="btn-secondary w-full">
           Contact support
         </a>

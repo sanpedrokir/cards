@@ -28,6 +28,7 @@ export default async function CollectionsPage() {
           cardCount,
           iconUrl: collection.iconUrl,
           kind: collection.kind,
+          shareToken: collection.shareToken,
         }))}
         activeId={active.id}
         limit={limit}

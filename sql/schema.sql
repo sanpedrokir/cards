@@ -155,3 +155,8 @@ ALTER TABLE investment ADD COLUMN IF NOT EXISTS src_amount NUMERIC(14, 2);
 -- Sold products can be archived: hidden from My Vault lists but still counted
 -- in revenue, P/L, the sales chart and exports. NULL = not archived.
 ALTER TABLE cards ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
+
+-- Public "Share my collection" link: /s/<share_token> shows the inventory's
+-- in-stock photos and names only. NULL = not shared.
+ALTER TABLE collections ADD COLUMN IF NOT EXISTS share_token TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS collections_share_token_key ON collections (share_token);

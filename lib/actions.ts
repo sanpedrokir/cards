@@ -1,6 +1,6 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import Anthropic from "@anthropic-ai/sdk";
@@ -29,6 +29,7 @@ import {
   deleteCard,
   bulkCardsOp,
   setCardArchived,
+  setShareToken,
   type BulkOp,
   deleteCollection,
   FREE_COLLECTION_LIMIT,
@@ -680,6 +681,25 @@ export async function bulkCardsAction(input: {
   });
   revalidateCardPaths();
   return { count };
+}
+
+// Creates (or returns the existing) public share link token for an inventory.
+export async function shareCollectionAction(collectionId: string): Promise<{ token?: string; error?: string }> {
+  const userId = await requirePageUserId();
+  const { collections } = await getCollectionContext(userId);
+  const collection = collections.find((c) => c.id === collectionId);
+  if (!collection) return { error: "Inventory not found." };
+  if (collection.shareToken) return { token: collection.shareToken };
+  const token = randomBytes(12).toString("base64url");
+  await setShareToken(userId, collectionId, token);
+  revalidatePath("/collections");
+  return { token };
+}
+
+export async function stopSharingCollectionAction(collectionId: string): Promise<void> {
+  const userId = await requirePageUserId();
+  await setShareToken(userId, collectionId, null);
+  revalidatePath("/collections");
 }
 
 async function rememberActiveCollection(collectionId: string): Promise<void> {

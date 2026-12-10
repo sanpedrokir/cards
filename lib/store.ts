@@ -85,6 +85,7 @@ function mapCollection(row: any): Collection {
     createdAt: toIsoTimestamp(row.created_at),
     iconUrl: row.icon_url ?? undefined,
     kind: row.kind === "other" ? "other" : "card",
+    shareToken: row.share_token ?? undefined,
   };
 }
 
@@ -439,6 +440,47 @@ export async function getCardsPage(
   return {
     cards: rows.map(mapCard),
     totalCount: toNumber(countRows[0].total),
+  };
+}
+
+// Turns an inventory's public share link on (token) or off (null).
+export async function setShareToken(
+  userId: string,
+  collectionId: string,
+  token: string | null
+): Promise<boolean> {
+  const rows = await sql`
+    UPDATE collections SET share_token = ${token}
+    WHERE id = ${collectionId} AND user_id = ${userId}
+    RETURNING id
+  `;
+  return rows.length > 0;
+}
+
+export interface SharedCollection {
+  name: string;
+  iconUrl?: string;
+  products: { name: string; photoUrl?: string }[];
+}
+
+// The public share page: only the inventory's name and picture plus the
+// names and photos of products still in stock. Never prices or anything else.
+export async function getSharedCollection(token: string): Promise<SharedCollection | null> {
+  const owners = await sql`
+    SELECT id, name, icon_url FROM collections WHERE share_token = ${token}
+  `;
+  if (!owners.length) return null;
+  const c = owners[0];
+  const rows = await sql`
+    SELECT name, thumb_url, image_url FROM cards
+    WHERE collection_id = ${c.id} AND status = 'available' AND archived_at IS NULL
+    ORDER BY created_at DESC
+    LIMIT 500
+  `;
+  return {
+    name: c.name,
+    iconUrl: c.icon_url ?? undefined,
+    products: rows.map((r) => ({ name: r.name, photoUrl: r.thumb_url ?? r.image_url ?? undefined })),
   };
 }
 

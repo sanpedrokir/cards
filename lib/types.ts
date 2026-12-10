@@ -49,6 +49,8 @@ export interface Collection {
   iconUrl?: string;
   // "card": scanning and grading fields. "other": comics and collectibles.
   kind: "card" | "other";
+  // Set while the inventory has a public share link (/s/<token>).
+  shareToken?: string;
 }
 
 export interface CollectionData {

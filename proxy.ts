@@ -9,6 +9,8 @@ const isPublicRoute = createRouteMatcher([
   "/privacy",
   "/support",
   "/.well-known/assetlinks.json",
+  // Public "Share my collection" pages.
+  "/s/(.*)",
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
