@@ -35,7 +35,6 @@ export default async function DashboardPage({
         currency={investment?.currency ?? "SGD"}
         collectionId={active.id}
         inventoryName={active.name}
-        investmentAmount={investment?.amount ?? 0}
         switcher={
           <>
             <CollectionSwitcher collections={collections} activeId={active.id} />

@@ -5,10 +5,8 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { useUser } from "@clerk/nextjs";
 import { cardProfit } from "@/lib/calculations";
 import { formatMoney, todayIso } from "@/lib/format";
-import { setInvestmentAmountAction } from "@/lib/actions";
 import type { Card } from "@/lib/types";
 import CurrencyEditor from "./CurrencyEditor";
-import EditableAmount from "./EditableAmount";
 import SalesTrend from "./SalesTrend";
 
 // ---------- periods ----------
@@ -132,14 +130,12 @@ export default function NeonDashboard({
   currency,
   collectionId,
   inventoryName,
-  investmentAmount,
   switcher,
 }: {
   cards: Card[];
   currency: string;
   collectionId: string;
   inventoryName: string;
-  investmentAmount: number;
   // The inventory switcher, shown under the period picker.
   switcher: React.ReactNode;
 }) {
@@ -247,7 +243,7 @@ export default function NeonDashboard({
         </div>
       </div>
 
-      {/* Revenue / Cost of items sold / Investment */}
+      {/* Revenue / Cost of products sold / Instock Cost */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <StatCard
           label="Revenue"
@@ -259,24 +255,7 @@ export default function NeonDashboard({
           value={money(now.costOfSold)}
           footer={prev ? <ChangeBadge value={change(now.costOfSold, prev.costOfSold)} invert /> : null}
         />
-        <StatCard
-          label="Investment"
-          value={
-            <EditableAmount
-              action={setInvestmentAmountAction}
-              hiddenFields={{ collectionId }}
-              amount={investmentAmount}
-              currency={currency}
-              ariaLabel="Edit investment"
-              align="start"
-            />
-          }
-          footer={
-            investmentAmount === 0 ? (
-              <span className="block text-[11px] leading-tight text-slate-400">Tap the pencil to set</span>
-            ) : null
-          }
-        />
+        <StatCard label="Instock Cost" value={money(stockValue)} footer={null} />
       </div>
 
       {/* Inventory overview */}
@@ -293,7 +272,6 @@ export default function NeonDashboard({
             <span className="text-xs text-slate-300">In Stock</span>
           </div>
           <div className="min-w-0 flex-1 divide-y divide-[#22306a] border-l border-[#22306a] pl-3 sm:pl-4">
-            <Row label="Instock Cost" value={money(stockValue)} />
             <Row
               label="Sold"
               value={now.soldCount.toLocaleString()}

@@ -44,7 +44,6 @@ import {
   updateCardPurchasePrice,
   updateCardSalePrice,
   upsertInvestment,
-  setInvestmentAmount,
   upsertSubscriptionCustomer,
 } from "./store";
 import { CURRENCIES, todayIso } from "./format";
@@ -560,27 +559,6 @@ async function deleteBlobs(...urls: (string | undefined)[]) {
 }
 
 // The inventory's budget ("Investment" on the dashboard), set with a pencil.
-export async function setInvestmentAmountAction(
-  _prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const userId = await requirePageUserId();
-  const amount = numberField(formData, "amount");
-  if (amount === undefined || amount < 0 || amount > MAX_AMOUNT) {
-    return { error: "Enter a valid amount." };
-  }
-  const requested = formData.get("collectionId");
-  const saved =
-    typeof requested === "string" &&
-    (await setInvestmentAmount(userId, requested, amount, todayIso()));
-  if (!saved) {
-    const collectionId = await resolveCollectionId(userId, requested);
-    await setInvestmentAmount(userId, collectionId, amount, todayIso());
-  }
-  revalidateInvestmentPaths();
-  return {};
-}
-
 export async function purchaseCard(
   _prevState: FormState,
   formData: FormData

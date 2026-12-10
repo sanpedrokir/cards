@@ -641,27 +641,6 @@ export async function upsertInvestment(
   `;
 }
 
-// Sets just the amount of an inventory's investment in one round trip. Only
-// writes when the inventory belongs to the user; returns false otherwise.
-export async function setInvestmentAmount(
-  userId: string,
-  collectionId: string,
-  amount: number,
-  today: string
-): Promise<boolean> {
-  const rows = await sql`
-    INSERT INTO investment (user_id, collection_id, amount, currency, investment_date)
-    SELECT ${userId}::text, c.id, ${amount}::numeric, 'SGD', ${today}::date
-    FROM collections c WHERE c.id = ${collectionId} AND c.user_id = ${userId}
-    ON CONFLICT (collection_id) DO UPDATE SET
-      src_amount = CASE WHEN investment.amount = EXCLUDED.amount THEN investment.src_amount ELSE NULL END,
-      src_currency = CASE WHEN investment.amount = EXCLUDED.amount THEN investment.src_currency ELSE NULL END,
-      amount = EXCLUDED.amount
-    RETURNING collection_id
-  `;
-  return rows.length > 0;
-}
-
 export type PurchaseResult = "ok" | "card-limit-reached";
 
 export async function insertCard(

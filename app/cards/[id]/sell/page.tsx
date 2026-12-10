@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { getCardById, getInvestment } from "@/lib/store";
+import { getCardWithCurrency } from "@/lib/store";
 import SellForm from "@/components/SellForm";
 
 export default async function SellCardPage({
@@ -11,15 +11,10 @@ export default async function SellCardPage({
 }) {
   const { id } = await params;
   const userId = await requirePageUserId();
-  const card = await getCardById(userId, id);
-
-  if (!card) notFound();
+  const found = await getCardWithCurrency(userId, id);
+  if (!found) notFound();
+  const { card, currency } = found;
   if (card.status === "sold") redirect(`/cards/${id}`);
-
-  const investment = card.collectionId
-    ? await getInvestment(userId, card.collectionId)
-    : null;
-  const currency = investment?.currency ?? "SGD";
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
