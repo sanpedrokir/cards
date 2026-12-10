@@ -226,7 +226,7 @@ export default function NeonDashboard({
           <div className="relative">
             <p className="relative text-xl font-bold text-white">Total P/L</p>
             <p
-              className={`relative mt-1 text-[2.1rem] font-extrabold leading-tight tabular-nums tracking-tight sm:text-5xl ${
+              className={`relative mt-1 text-[1.75rem] min-[400px]:text-[2.1rem] font-extrabold leading-tight tabular-nums tracking-tight sm:text-5xl ${
                 plPositive
                   ? "text-emerald-400 [text-shadow:0_0_18px_rgba(46,240,138,0.45)]"
                   : "text-rose-400 [text-shadow:0_0_18px_rgba(251,113,133,0.4)]"
