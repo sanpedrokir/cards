@@ -1,4 +1,6 @@
+import { auth } from "@clerk/nextjs/server";
 import { requirePageUserId } from "@/lib/auth-helpers";
+import Landing from "@/components/Landing";
 import { getCards, getInvestment } from "@/lib/store";
 import { withActiveCollection } from "@/lib/collections";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
@@ -11,6 +13,8 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ checkout?: string }>;
 }) {
+  // Signed-out visitors see the public landing page instead of a sign-in box.
+  if (!(await auth()).userId) return <Landing />;
   const userId = await requirePageUserId();
   // Only the selected inventory is shown, so only its data is loaded.
   const { collections, active, data: db } = await withActiveCollection(userId, async (id) => {

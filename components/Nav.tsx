@@ -100,16 +100,31 @@ export default function Nav() {
   }
 
   if (!isLoaded) return null;
+  const onAuthPage = pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
 
   if (!isSignedIn) {
     return (
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#050a1d]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center justify-center px-6 py-3">
+        <div
+          className={`mx-auto flex max-w-4xl items-center px-4 py-3 sm:px-6 ${
+            onAuthPage ? "justify-center" : "justify-between"
+          }`}
+        >
           <Link href="/" className="flex items-center gap-2 text-base font-bold text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/vaulted-logo.png" alt="" className="h-8 w-8 rounded-lg shadow-sm" />
             <span className="font-bold text-white">Vaulted Intl</span>
           </Link>
+          {!onAuthPage && (
+            <div className="flex items-center gap-2">
+              <Link href="/sign-in" className="px-3 py-1.5 text-sm font-semibold text-slate-200 hover:text-white">
+                Sign in
+              </Link>
+              <Link href="/sign-up" className="btn-primary-sm">
+                Start free
+              </Link>
+            </div>
+          )}
         </div>
       </header>
     );

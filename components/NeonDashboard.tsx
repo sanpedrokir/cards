@@ -131,6 +131,7 @@ export default function NeonDashboard({
   collectionId,
   inventoryName,
   switcher,
+  demo = false,
 }: {
   cards: Card[];
   currency: string;
@@ -138,11 +139,13 @@ export default function NeonDashboard({
   inventoryName: string;
   // The inventory switcher, shown under the period picker.
   switcher: React.ReactNode;
+  // The public demo (/demo): sample data, nothing can be changed.
+  demo?: boolean;
 }) {
   const { user } = useUser();
   const greeting = useSyncExternalStore(noopSubscribe, greetingNow, () => "Hello,");
   const email = user?.primaryEmailAddress?.emailAddress;
-  const displayName = email ?? user?.username ?? "";
+  const displayName = demo ? "demo@vaultedintl.com" : (email ?? user?.username ?? "");
 
   const thisMonth = todayIso().slice(0, 7);
   const periods = useMemo(() => {
@@ -174,8 +177,8 @@ export default function NeonDashboard({
           <p className="truncate text-sm font-semibold text-white sm:text-base">{displayName}</p>
         </div>
         <Link
-          href="/account"
-          aria-label="Account"
+          href={demo ? "/sign-up" : "/account"}
+          aria-label={demo ? "Sign up" : "Account"}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#25336b] bg-[#0d1838] text-slate-200 sm:hidden"
         >
           <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
@@ -204,7 +207,11 @@ export default function NeonDashboard({
             <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </label>
-        <CurrencyEditor collectionId={collectionId} currency={currency} compact />
+        {demo ? (
+          <span className="rounded-full border border-[#25336b] px-3 py-1 text-sm font-semibold text-slate-200">{currency}</span>
+        ) : (
+          <CurrencyEditor collectionId={collectionId} currency={currency} compact />
+        )}
       </div>
 
       {switcher}
