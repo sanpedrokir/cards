@@ -6,6 +6,7 @@ import { cardProfit } from "@/lib/calculations";
 import { formatDate, formatMoney } from "@/lib/format";
 import StatusBadge from "@/components/StatusBadge";
 import DeleteCardButton from "@/components/DeleteCardButton";
+import ArchiveCardButton from "@/components/ArchiveCardButton";
 import SaleCelebration from "@/components/SaleCelebration";
 import EditableAmount from "@/components/EditableAmount";
 import CardImage from "@/components/CardImage";
@@ -191,7 +192,11 @@ export default async function CardDetailPage({
           )}
         </div>
 
-        <DeleteCardButton cardId={card.id} cardName={card.name} />
+        {card.status === "sold" ? (
+          <ArchiveCardButton cardId={card.id} cardName={card.name} archived={!!card.archivedAt} />
+        ) : (
+          <DeleteCardButton cardId={card.id} cardName={card.name} />
+        )}
       </div>
     </div>
   );

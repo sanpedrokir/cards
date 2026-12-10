@@ -59,6 +59,7 @@ function mapCard(row: any): Card {
     status: row.status,
     createdAt: toIsoTimestamp(row.created_at),
     collectionId: row.collection_id ?? undefined,
+    archivedAt: row.archived_at ? toIsoTimestamp(row.archived_at) : undefined,
   };
 
   if (row.status === "sold" && row.sale_price !== null) {
@@ -418,7 +419,8 @@ export async function getCardsPage(
     sql`
       SELECT * FROM cards
       WHERE user_id = ${userId} AND collection_id = ${collectionId}
-        AND (${status} = 'all' OR status = ${status})
+        AND (CASE WHEN ${status} = 'archived' THEN archived_at IS NOT NULL
+             ELSE archived_at IS NULL AND (${status} = 'all' OR status = ${status}) END)
         AND (${categoryId} = 'all' OR category_id::text = ${categoryId})
         AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
       ORDER BY created_at DESC
@@ -427,7 +429,8 @@ export async function getCardsPage(
     sql`
       SELECT COUNT(*) AS total FROM cards
       WHERE user_id = ${userId} AND collection_id = ${collectionId}
-        AND (${status} = 'all' OR status = ${status})
+        AND (CASE WHEN ${status} = 'archived' THEN archived_at IS NOT NULL
+             ELSE archived_at IS NULL AND (${status} = 'all' OR status = ${status}) END)
         AND (${categoryId} = 'all' OR category_id::text = ${categoryId})
         AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
     `,
@@ -437,6 +440,76 @@ export async function getCardsPage(
     cards: rows.map(mapCard),
     totalCount: toNumber(countRows[0].total),
   };
+}
+
+export type BulkOp = "delete" | "archive" | "restore";
+
+// What a bulk action applies to: picked ids, or everything matching the
+// list's current category/search filter (ids null).
+export interface BulkTarget {
+  ids: string[] | null;
+  categoryId: string; // "all" or a category id
+  query: string;
+}
+
+// The only bulk changes My Vault allows: delete products in stock, archive
+// sold ones, restore archived ones. The status check is in the SQL, so a
+// sold product can never be deleted this way. Returns the photo URLs of
+// deleted rows (to clean up storage) and how many rows changed.
+export async function bulkCardsOp(
+  userId: string,
+  collectionId: string,
+  op: BulkOp,
+  target: BulkTarget
+): Promise<{ count: number; photoUrls: string[] }> {
+  const ids = target.ids;
+  const { categoryId, query } = target;
+  const likeQuery = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+  if (op === "delete") {
+    const rows = await sql`
+      DELETE FROM cards
+      WHERE user_id = ${userId} AND collection_id = ${collectionId}
+        AND status = 'available' AND archived_at IS NULL
+        AND (${ids}::uuid[] IS NULL OR id = ANY(${ids}::uuid[]))
+        AND (${categoryId} = 'all' OR category_id::text = ${categoryId})
+        AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
+      RETURNING image_url, thumb_url
+    `;
+    const photoUrls = rows
+      .flatMap((r) => [r.image_url, r.thumb_url])
+      .filter((u): u is string => typeof u === "string" && u.startsWith("https://"));
+    return { count: rows.length, photoUrls };
+  }
+  const archive = op === "archive";
+  const rows = await sql`
+    UPDATE cards SET archived_at = CASE WHEN ${archive} THEN now() ELSE NULL END
+    WHERE user_id = ${userId} AND collection_id = ${collectionId}
+      AND status = 'sold'
+      AND (CASE WHEN ${archive} THEN archived_at IS NULL ELSE archived_at IS NOT NULL END)
+      AND (${ids}::uuid[] IS NULL OR id = ANY(${ids}::uuid[]))
+      AND (${categoryId} = 'all' OR category_id::text = ${categoryId})
+      AND (${query} = '' OR name ILIKE ${likeQuery} OR category ILIKE ${likeQuery})
+    RETURNING id
+  `;
+  return { count: rows.length, photoUrls: [] };
+}
+
+// Archives or restores one sold product (product page).
+export async function setCardArchived(userId: string, id: string, archived: boolean): Promise<boolean> {
+  const rows = await sql`
+    UPDATE cards SET archived_at = CASE WHEN ${archived} THEN now() ELSE NULL END
+    WHERE id = ${id} AND user_id = ${userId} AND status = 'sold'
+    RETURNING id
+  `;
+  return rows.length > 0;
+}
+
+export async function countArchived(userId: string, collectionId: string): Promise<number> {
+  const rows = await sql`
+    SELECT COUNT(*)::int AS n FROM cards
+    WHERE user_id = ${userId} AND collection_id = ${collectionId} AND archived_at IS NOT NULL
+  `;
+  return rows[0].n;
 }
 
 // Categories used by items in a collection, for the list's category filter.

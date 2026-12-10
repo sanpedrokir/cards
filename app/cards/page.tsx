@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requirePageUserId } from "@/lib/auth-helpers";
-import { getInvestment, getCardsPage, getCategoriesInCollection } from "@/lib/store";
+import { getInvestment, getCardsPage, getCategoriesInCollection, countArchived } from "@/lib/store";
 import { withActiveCollection } from "@/lib/collections";
 import CollectionSwitcher from "@/components/CollectionSwitcher";
-import CardTile from "@/components/CardTile";
+import SelectableCardGrid from "@/components/SelectableCardGrid";
 import CardFilterBar from "@/components/CardFilterBar";
 import ExportCsvButton from "@/components/ExportCsvButton";
 
@@ -32,7 +32,8 @@ export default async function CardsPage({
 }: {
   searchParams: Promise<{ status?: string; cat?: string; q?: string; page?: string }>;
 }) {
-  const { status = "all", cat: catParam, q = "", page: pageParam } = await searchParams;
+  const { status: statusParam = "all", cat: catParam, q = "", page: pageParam } = await searchParams;
+  const status = ["available", "sold", "archived"].includes(statusParam) ? statusParam : "all";
   // Category ids are UUIDs; anything else means "all".
   const cat = catParam && /^[0-9a-f-]{36}$/i.test(catParam) ? catParam : "all";
   const userId = await requirePageUserId();
@@ -42,12 +43,13 @@ export default async function CardsPage({
   const {
     collections,
     active,
-    data: [investment, { cards, totalCount }, usedCategories],
+    data: [investment, { cards, totalCount }, usedCategories, archivedCount],
   } = await withActiveCollection(userId, (id) =>
     Promise.all([
       getInvestment(userId, id),
       getCardsPage(userId, id, { status, categoryId: cat, query, page, pageSize: PAGE_SIZE }),
       getCategoriesInCollection(userId, id),
+      countArchived(userId, id),
     ])
   );
   const currency = investment?.currency ?? "SGD";
@@ -97,15 +99,37 @@ export default async function CardsPage({
         categories={usedCategories.length > 1 || cat !== "all" ? usedCategories : []}
       />
 
+      {status === "archived" && (
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-white">Archived ({archivedCount})</h2>
+          <Link href="/cards?status=sold" className="link-muted">
+            ← Back to Sold
+          </Link>
+        </div>
+      )}
+      {status === "sold" && archivedCount > 0 && (
+        <p className="text-right text-sm">
+          <Link href="/cards?status=archived" className="link-muted">
+            Archived ({archivedCount}) →
+          </Link>
+        </p>
+      )}
+
       {cards.length === 0 ? (
         <p className="surface-dashed p-8">Nothing found.</p>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 md:grid-cols-5 lg:grid-cols-6">
-            {cards.map((card) => (
-              <CardTile key={card.id} card={card} currency={currency} />
-            ))}
-          </div>
+          <SelectableCardGrid
+            // A new filter or page starts a fresh selection.
+            key={`${status}|${cat}|${query}|${page}`}
+            cards={cards}
+            currency={currency}
+            totalCount={totalCount}
+            mode={status === "available" ? "delete" : status === "sold" ? "archive" : status === "archived" ? "restore" : null}
+            collectionId={active.id}
+            categoryId={cat}
+            query={query}
+          />
 
           <nav aria-label="Pagination" className="space-y-2 pt-2">
             <p className="text-center text-xs text-slate-500 dark:text-slate-400">

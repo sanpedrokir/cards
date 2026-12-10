@@ -27,6 +27,9 @@ import {
   ensureCategory,
   deleteAllUserData,
   deleteCard,
+  bulkCardsOp,
+  setCardArchived,
+  type BulkOp,
   deleteCollection,
   FREE_COLLECTION_LIMIT,
   FREE_ITEM_LIMIT,
@@ -621,7 +624,8 @@ export async function updateCardSalePriceAction(
 export async function deleteCardAction(cardId: string): Promise<void> {
   const userId = await requirePageUserId();
   const card = await getCardById(userId, cardId);
-  if (!card) return;
+  // Sold products are archived, never deleted, so sales history stays intact.
+  if (!card || card.status === "sold") return;
 
   await deleteCard(userId, cardId);
 
@@ -635,6 +639,51 @@ export async function deleteCardAction(cardId: string): Promise<void> {
 
   revalidateCardPaths();
   redirect("/cards");
+}
+
+// Archive (or restore) one sold product from its page.
+export async function setCardArchivedAction(cardId: string, archived: boolean): Promise<void> {
+  const userId = await requirePageUserId();
+  await setCardArchived(userId, cardId, archived);
+  revalidateCardPaths(cardId);
+  redirect(archived ? "/cards?status=sold" : `/cards/${cardId}`);
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// My Vault's Select mode: delete products in stock, archive sold ones, or
+// restore archived ones, either the ticked ones or every product matching
+// the list's current category/search filter ("all").
+export async function bulkCardsAction(input: {
+  op: BulkOp;
+  collectionId: string;
+  ids: string[];
+  all: boolean;
+  categoryId: string;
+  query: string;
+}): Promise<{ count?: number; error?: string }> {
+  const userId = await requirePageUserId();
+  if (input.op !== "delete" && input.op !== "archive" && input.op !== "restore") {
+    return { error: "Unknown action." };
+  }
+  const ids = input.all ? null : (input.ids ?? []).filter((id) => UUID_RE.test(id)).slice(0, 5000);
+  if (ids && ids.length === 0) return { error: "Select at least one product." };
+  const categoryId =
+    typeof input.categoryId === "string" && UUID_RE.test(input.categoryId) ? input.categoryId : "all";
+  const query = typeof input.query === "string" ? input.query.trim().toLowerCase().slice(0, 100) : "";
+  const collectionId = await resolveCollectionId(userId, input.collectionId);
+
+  const { count, photoUrls } = await bulkCardsOp(userId, collectionId, input.op, {
+    ids,
+    categoryId,
+    query,
+  });
+  // Best-effort photo cleanup, in batches so a big delete stays quick.
+  for (let i = 0; i < photoUrls.length; i += 100) {
+    await del(photoUrls.slice(i, i + 100)).catch(() => {});
+  }
+  revalidateCardPaths();
+  return { count };
 }
 
 async function rememberActiveCollection(collectionId: string): Promise<void> {

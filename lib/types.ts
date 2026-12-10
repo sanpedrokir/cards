@@ -38,6 +38,8 @@ export interface Card {
   sale?: Sale;
   createdAt: string;
   collectionId?: string;
+  // Set when a sold product was archived (hidden from My Vault lists).
+  archivedAt?: string;
 }
 
 export interface Collection {
