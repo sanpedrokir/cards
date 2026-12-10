@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useActionState, useTransition } from "react";
+import { useRef, useState, useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/format";
 import { initialFormState } from "@/lib/form-state";
@@ -39,21 +39,20 @@ export default function EditableAmount({
   align?: "start" | "end";
 }) {
   const [editing, setEditing] = useState(false);
-  const [state, formAction] = useActionState(action, initialFormState);
-  const [isSaving, startSaving] = useTransition();
-  const formRef = useRef<HTMLFormElement>(null);
-  const savedRef = useRef(false);
   const router = useRouter();
-
-  useEffect(() => {
-    if (!isSaving && savedRef.current) {
-      savedRef.current = false;
-      if (!state?.error) {
+  // Close the edit box once the save succeeds; keep it open to show an error.
+  const [state, formAction, isSaving] = useActionState(
+    async (prev: FormState, formData: FormData): Promise<FormState> => {
+      const result = await action(prev, formData);
+      if (!result?.error) {
         setEditing(false);
         router.refresh();
       }
-    }
-  }, [isSaving, state, router]);
+      return result;
+    },
+    initialFormState
+  );
+  const formRef = useRef<HTMLFormElement>(null);
 
   function handleBlur(e: React.FocusEvent<HTMLInputElement>) {
     const value = Number(e.target.value);
@@ -61,10 +60,7 @@ export default function EditableAmount({
       setEditing(false);
       return;
     }
-    savedRef.current = true;
-    startSaving(() => {
-      formRef.current?.requestSubmit();
-    });
+    formRef.current?.requestSubmit();
   }
 
   if (editing) {
