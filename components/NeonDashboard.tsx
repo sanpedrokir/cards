@@ -295,7 +295,7 @@ export default function NeonDashboard({
         <div className="mt-3 flex items-center gap-3 sm:gap-4">
           <div className="flex w-24 shrink-0 flex-col items-center justify-center sm:w-28">
             <span className="text-4xl font-bold tabular-nums text-white">{(inStock + soldAll).toLocaleString()}</span>
-            <span className="text-xs text-slate-300">{inStock + soldAll === 1 ? "Item" : "Items"}</span>
+            <span className="text-xs text-slate-300">{inStock + soldAll === 1 ? "Product" : "Products"}</span>
           </div>
           <div className="min-w-0 flex-1 divide-y divide-[#22306a] border-l border-[#22306a] pl-3 sm:pl-4">
             <Row label="In Stock" value={inStock.toLocaleString()} />
