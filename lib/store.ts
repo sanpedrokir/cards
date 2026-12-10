@@ -942,20 +942,6 @@ export async function deleteImportBatch(batchId: string): Promise<number> {
   return rows.length;
 }
 
-// Fills in or fixes a product's purchase date, or (sold only) its sale date.
-export async function updateCardDate(
-  userId: string,
-  cardId: string,
-  field: "purchase" | "sale",
-  date: string
-): Promise<UpdatePriceResult> {
-  const rows =
-    field === "purchase"
-      ? await sql`UPDATE cards SET purchase_date = ${date}::date WHERE id = ${cardId} AND user_id = ${userId} RETURNING id`
-      : await sql`UPDATE cards SET sale_date = ${date}::date WHERE id = ${cardId} AND user_id = ${userId} AND status = 'sold' RETURNING id`;
-  return rows.length > 0 ? "ok" : "not-found";
-}
-
 export type UpdatePriceResult = "ok" | "not-found";
 
 // Fixes a purchase price entered wrongly (sold items too, so their profit

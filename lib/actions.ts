@@ -52,7 +52,6 @@ import {
   importCards,
   listImportBatches,
   deleteImportBatch,
-  updateCardDate,
   readCollectionSummaries,
 } from "./store";
 import { parseGrid, MAX_IMPORT_ROWS } from "./import-parse";
@@ -624,28 +623,6 @@ export async function updateCardSalePriceAction(
     return { error: "Product not found." };
   }
 
-  revalidateCardPaths(cardId);
-  return {};
-}
-
-// Product page pencils for Purchase Date / Sale Date (also fills blank
-// dates left by a spreadsheet import).
-export async function updateCardDateAction(
-  _prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const userId = await requirePageUserId();
-  const cardId = textField(formData, "cardId");
-  const field = textField(formData, "field");
-  const date = textField(formData, "date");
-  if (!cardId || (field !== "purchase" && field !== "sale")) return { error: "Missing product reference." };
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
-    return { error: "Pick a date." };
-  }
-  if (date > todayIso()) return { error: "The date can't be in the future." };
-  if ((await updateCardDate(userId, cardId, field, date)) === "not-found") {
-    return { error: "Product not found." };
-  }
   revalidateCardPaths(cardId);
   return {};
 }
