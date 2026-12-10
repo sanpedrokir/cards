@@ -174,9 +174,6 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
     <section className="surface p-4 sm:p-5" aria-labelledby="sales-trend-title">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6 text-emerald-400" aria-hidden="true">
-            <path d="m3 17 6-6 4 4 8-8M15 7h6v6" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
           <h2 id="sales-trend-title" className="text-lg font-bold text-white">
             Sales Trend
           </h2>

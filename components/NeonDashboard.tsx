@@ -76,65 +76,18 @@ function ChangeBadge({ value, invert = false }: { value: number | null; invert?:
   );
 }
 
-function IconChip({ tone, children }: { tone: "green" | "rose" | "teal"; children: React.ReactNode }) {
-  const tones = {
-    green: "bg-emerald-400/15 text-emerald-400",
-    rose: "bg-rose-500/20 text-rose-400",
-    teal: "bg-teal-400/15 text-teal-300",
-  };
-  return (
-    <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${tones[tone]}`}>
-      {children}
-    </span>
-  );
-}
-
-const icon = "h-6 w-6";
-const CartIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className={icon}>
-    <path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="9.5" cy="19.5" r="1.5" fill="currentColor" />
-    <circle cx="17" cy="19.5" r="1.5" fill="currentColor" />
-  </svg>
-);
-const LayersIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className={icon}>
-    <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-const CoinsIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className={icon}>
-    <ellipse cx="12" cy="6" rx="7" ry="3" stroke="currentColor" strokeWidth={1.9} />
-    <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" stroke="currentColor" strokeWidth={1.9} />
-  </svg>
-);
-const BoxIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className={icon}>
-    <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3ZM4 7.5 12 12l8-4.5M12 12v9M8 5.3l8 4.5" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" />
-  </svg>
-);
-const TagIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className={icon}>
-    <path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5l8 8a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0l-8.5-7.5Z" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" />
-    <circle cx="8" cy="8" r="1.4" fill="currentColor" />
-  </svg>
-);
-
 function StatCard({
   label,
   value,
-  chip,
   footer,
 }: {
   label: string;
   value: React.ReactNode;
-  chip: React.ReactNode;
   footer?: React.ReactNode;
 }) {
   return (
     <div className="surface min-w-0 p-3 sm:p-4">
-      {chip}
-      <p className="mt-2 text-[12px] leading-tight text-slate-300 sm:text-[13px]">{label}</p>
+      <p className="text-[12px] leading-tight text-slate-300 sm:text-[13px]">{label}</p>
       <div className="text-[14px] font-bold leading-tight tracking-tight tabular-nums text-white [overflow-wrap:normal] sm:text-xl">
         {value}
       </div>
@@ -171,36 +124,6 @@ function NeonV() {
         <path d="M0 32c40-2 70-22 104-17s56 16 96 1" stroke="url(#vWave)" strokeOpacity="0.25" strokeWidth="7" fill="none" />
         <path d="M0 32c40-2 70-22 104-17s56 16 96 1" stroke="url(#vWave)" strokeWidth="2.5" fill="none" />
       </svg>
-    </div>
-  );
-}
-
-function Donut({ inStock, sold }: { inStock: number; sold: number }) {
-  const total = inStock + sold;
-  const r = 42;
-  const c = 2 * Math.PI * r;
-  const stockLen = total ? (inStock / total) * c : 0;
-  return (
-    <div className="relative h-28 w-28 shrink-0 sm:h-32 sm:w-32">
-      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-        <circle cx="50" cy="50" r={r} stroke="#16234d" strokeWidth="9" fill="none" />
-        {total > 0 && (
-          <>
-            <circle
-              cx="50" cy="50" r={r} fill="none" stroke="#8b5cf6" strokeWidth="9"
-              strokeDasharray={`${c} ${c}`}
-            />
-            <circle
-              cx="50" cy="50" r={r} fill="none" stroke="#2ef08a" strokeWidth="9" strokeLinecap="round"
-              strokeDasharray={`${stockLen} ${c}`}
-            />
-          </>
-        )}
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-bold tabular-nums text-white">{total.toLocaleString()}</span>
-        <span className="text-xs text-slate-300">{total === 1 ? "Item" : "Items"}</span>
-      </div>
     </div>
   );
 }
@@ -334,13 +257,11 @@ export default function NeonDashboard({
         <StatCard
           label="Revenue"
           value={money(now.revenue)}
-          chip={<IconChip tone="green"><CartIcon /></IconChip>}
           footer={prev ? <ChangeBadge value={change(now.revenue, prev.revenue)} /> : null}
         />
         <StatCard
           label="Cost of items sold"
           value={money(now.costOfSold)}
-          chip={<IconChip tone="rose"><LayersIcon /></IconChip>}
           footer={prev ? <ChangeBadge value={change(now.costOfSold, prev.costOfSold)} invert /> : null}
         />
         <StatCard
@@ -355,7 +276,6 @@ export default function NeonDashboard({
               align="start"
             />
           }
-          chip={<IconChip tone="teal"><CoinsIcon /></IconChip>}
           footer={
             investmentAmount === 0 ? (
               <span className="block text-[11px] leading-tight text-slate-400">Tap the pencil to set</span>
@@ -373,16 +293,17 @@ export default function NeonDashboard({
           </svg>
         </div>
         <div className="mt-3 flex items-center gap-3 sm:gap-4">
-          <Donut inStock={inStock} sold={soldAll} />
+          <div className="flex w-24 shrink-0 flex-col items-center justify-center sm:w-28">
+            <span className="text-4xl font-bold tabular-nums text-white">{(inStock + soldAll).toLocaleString()}</span>
+            <span className="text-xs text-slate-300">{inStock + soldAll === 1 ? "Item" : "Items"}</span>
+          </div>
           <div className="min-w-0 flex-1 divide-y divide-[#22306a] border-l border-[#22306a] pl-3 sm:pl-4">
-            <Row icon={<BoxIcon />} label="In Stock" value={inStock.toLocaleString()} />
+            <Row label="In Stock" value={inStock.toLocaleString()} />
             <Row
-              icon={<TagIcon />}
               label={`Total Spent (${now.boughtCount})`}
               value={money(now.spent)}
             />
             <Row
-              icon={<LayersIcon />}
               label={period === "all" ? "Sold (All time)" : "Sold (This Period)"}
               value={now.soldCount.toLocaleString()}
             />
@@ -395,10 +316,9 @@ export default function NeonDashboard({
   );
 }
 
-function Row({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center gap-2 py-2.5 sm:gap-3">
-      <span className="text-emerald-400">{icon}</span>
       <span className="min-w-0 flex-1 text-[13px] leading-tight text-slate-200 sm:text-sm">{label}</span>
       <span className="shrink-0 text-[15px] font-bold tabular-nums text-white sm:text-base">{value}</span>
     </div>
