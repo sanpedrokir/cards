@@ -272,6 +272,7 @@ export default function NeonDashboard({
             <span className="text-xs text-slate-300">In Stock</span>
           </div>
           <div className="min-w-0 flex-1 divide-y divide-[#22306a] border-l border-[#22306a] pl-3 sm:pl-4">
+            <Row label="Instock Cost" value={money(stockValue)} />
             <Row
               label="Sold"
               value={now.soldCount.toLocaleString()}
