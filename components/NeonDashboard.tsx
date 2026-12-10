@@ -259,13 +259,8 @@ export default function NeonDashboard({
       </div>
 
       {/* Inventory overview */}
-      <Link href="/cards" className="surface block p-4 sm:p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white">Inventory Overview</h2>
-          <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5 text-slate-300">
-            <path d="m9 6 6 6-6 6" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
+      <div className="surface p-4 sm:p-5">
+        <h2 className="text-lg font-bold text-white">Inventory Overview</h2>
         <div className="mt-3 flex items-center gap-3 sm:gap-4">
           <div className="flex w-24 shrink-0 flex-col items-center justify-center sm:w-28">
             <span className="text-4xl font-bold tabular-nums text-white">{inStock.toLocaleString()}</span>
@@ -279,7 +274,7 @@ export default function NeonDashboard({
             />
           </div>
         </div>
-      </Link>
+      </div>
 
       <SalesTrend cards={cards} currency={currency} />
     </div>
