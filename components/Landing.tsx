@@ -67,9 +67,6 @@ export default function Landing() {
             <Link href="/sign-up" className="btn-primary px-8 text-base">
               Start free
             </Link>
-            <Link href="/demo" className="btn-secondary px-8 text-base">
-              Try the demo
-            </Link>
           </div>
           <p className="mt-3 text-sm text-slate-400">Free for up to 50 products · No card needed</p>
         </div>
@@ -123,11 +120,6 @@ export default function Landing() {
             />
           ))}
         </div>
-        <p className="mt-6 text-center">
-          <Link href="/demo" className="font-semibold text-emerald-400 underline-offset-4 hover:underline">
-            Try the live demo, no sign-up →
-          </Link>
-        </p>
       </section>
 
       {/* Plans */}
