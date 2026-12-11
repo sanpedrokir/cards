@@ -1,101 +1,84 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import { setNicknameAction } from "@/lib/actions";
 
-// Account page: set or change the nickname used in the dashboard greeting.
+const clean = (v: string) => v.replace(/\s+/g, " ").trim();
+
+// Account page: the nickname used in the dashboard greeting. Type to set it,
+// clear it to remove it; it saves itself shortly after typing stops.
 export default function NicknameEditor({ initial }: { initial: string }) {
   const { user } = useUser();
-  const [saved, setSaved] = useState(initial);
   const [value, setValue] = useState(initial);
-  const [editing, setEditing] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const saved = useRef(initial);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function save(e: React.FormEvent) {
-    e.preventDefault();
-    submit(value);
-  }
-
-  function submit(next: string) {
-    setMessage(null);
-    startTransition(async () => {
-      const result = await setNicknameAction(next);
-      if (result.error) return setMessage(result.error);
-      setSaved(result.nickname ?? "");
-      setValue(result.nickname ?? "");
-      setEditing(false);
-      setMessage(result.nickname ? "Nickname saved." : "Nickname removed.");
-      // The dashboard reads the nickname from the signed-in user; refresh it.
+  async function save(next: string) {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const wanted = clean(next);
+    if (wanted === saved.current) return;
+    setStatus("saving");
+    setError(null);
+    try {
+      const result = await setNicknameAction(wanted);
+      if (result.error) {
+        setStatus("error");
+        setError(result.error);
+        return;
+      }
+      saved.current = result.nickname ?? "";
+      setStatus("saved");
+      // The dashboard greeting reads the nickname from the signed-in user.
       await user?.reload().catch(() => {});
-    });
+    } catch {
+      setStatus("error");
+      setError("Couldn't save. Check your connection.");
+    }
   }
 
-  if (!editing) {
-    return (
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-slate-400">Nickname</p>
-          <p className="truncate font-semibold text-white">{saved || <span className="font-normal text-slate-500">Not set</span>}</p>
-          {message && <p className="text-xs text-emerald-400">{message}</p>}
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setMessage(null);
-            setEditing(true);
-          }}
-          className="btn-secondary shrink-0 px-4 py-1.5 text-sm"
-        >
-          {saved ? "Edit" : "Add"}
-        </button>
-      </div>
-    );
-  }
+  // Save a moment after the last keystroke.
+  useEffect(() => {
+    if (clean(value) === saved.current) return;
+    timer.current = setTimeout(() => void save(value), 800);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
 
   return (
-    <form onSubmit={save} className="space-y-2">
-      <label htmlFor="nickname" className="text-xs text-slate-400">
-        Nickname (shown as &quot;Good Evening, {value.trim() || "Ironboy"}!&quot;)
-      </label>
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor="nickname" className="text-xs text-slate-400">
+          Nickname
+        </label>
+        <span aria-live="polite" className="text-xs">
+          {status === "saving" && <span className="text-slate-400">Saving…</span>}
+          {status === "saved" && <span className="text-emerald-400">Saved</span>}
+          {status === "error" && <span className="text-rose-400">{error}</span>}
+        </span>
+      </div>
       <input
         id="nickname"
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => {
+          setValue(e.target.value);
+          if (status !== "saving") setStatus("idle");
+        }}
+        onBlur={() => void save(value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
         maxLength={30}
-        autoFocus
         autoComplete="nickname"
-        placeholder="e.g. Ironboy"
+        enterKeyHint="done"
+        placeholder="Add a nickname, e.g. Ironboy"
         className="input-field mt-0"
       />
-      {message && <p className="text-xs text-rose-400">{message}</p>}
-      <div className="flex gap-2">
-        <button type="submit" disabled={isPending} className="btn-primary-sm">
-          {isPending ? "Saving…" : "Save"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setValue(saved);
-            setMessage(null);
-            setEditing(false);
-          }}
-          className="pill"
-        >
-          Cancel
-        </button>
-        {saved && (
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => submit("")}
-            className="ml-auto text-sm font-medium text-rose-400 underline-offset-2 hover:underline"
-          >
-            Remove nickname
-          </button>
-        )}
-      </div>
-    </form>
+    </div>
   );
 }
