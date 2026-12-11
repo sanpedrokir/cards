@@ -45,6 +45,27 @@ Trade Product is part of the **Sell** screen; it has no file of its own.
 | What happens on **Confirm Trade**: the traded-in product is added to the vault, then yours is marked sold | `lib\actions.ts`, function `sellCard` (the trade part starts at the comment "Trade: the item received in exchange…") |
 | The "Trade saved…" message afterwards | `app\cards\[id]\page.tsx` |
 
+## Add Product: photo scan
+
+When you tap **Upload/Scan** and pick a photo, the app reads the product details from it with AI.
+
+| Step | File |
+|---|---|
+| The **Upload/Scan** button, picking the photo, filling the fields with the result | `componentsItemFields.tsx` |
+| Shrinking a large photo before sending it | `libshrink-image.ts` |
+| Sending the photo to the server | `libcall-action.ts` (function `scanCardPhoto`) |
+| The server address that receives it (checks sign-in) | `appapiscanoute.ts` |
+| **Reading the photo with AI** (Claude), the instructions it gets and the fields it returns | `libactions.ts` (function `analyzeCardPhoto`) |
+| Cropping the photo to just the card or slab | `libcard-crop.ts` |
+| The Add Product form around it (shows "Scanning…" on the button) | `componentsPurchaseForm.tsx` |
+
+## Export CSV
+
+| What | File |
+|---|---|
+| The button on My Vault (share sheet on iPhone, download elsewhere) | `componentsExportCsvButton.tsx` |
+| Building the file: columns, wording, which products | `appapiexportoute.ts` |
+
 ## Behind the scenes (`lib\`)
 
 | File | What's in it |
