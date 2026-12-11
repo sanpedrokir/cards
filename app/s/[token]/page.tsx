@@ -41,7 +41,7 @@ export default async function SharedCollectionPage({ params }: Props) {
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold text-white">{shared.name}</h1>
           <p className="text-sm text-slate-400">
-            {count.toLocaleString()} {count === 1 ? "product" : "products"} in the collection
+            {count === 1 ? "There is 1 product" : `There are ${count.toLocaleString()} products`} in the collection
           </p>
         </div>
       </div>
