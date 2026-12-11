@@ -1,6 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { cache } from "react";
+import { after } from "next/server";
+import { sendSignupAlert } from "./signup-alert";
 import { sql, pool } from "./db";
 import { styleForName, toItemKind, type ItemCategory } from "./item-kinds";
 import type { Card, Collection, CollectionData, Database, Investment, Sale } from "./types";
@@ -152,6 +154,8 @@ export const ensureCollections = cache(async function ensureCollections(
       [id, userId]
     );
     await client.query("COMMIT");
+    // First inventory = a brand-new user: email the owner after the response.
+    after(() => sendSignupAlert(userId));
     return created.rows.map(mapCollection);
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
