@@ -144,6 +144,8 @@ export default function NeonDashboard({
   const greeting = useSyncExternalStore(noopSubscribe, greetingNow, () => "Hello,");
   const email = user?.primaryEmailAddress?.emailAddress;
   const displayName = email ?? user?.username ?? "";
+  // Nickname from the Account page: "Good Evening, Ironboy!"
+  const nickname = typeof user?.publicMetadata?.nickname === "string" ? user.publicMetadata.nickname : "";
 
   const thisMonth = todayIso().slice(0, 7);
   const periods = useMemo(() => {
@@ -171,7 +173,15 @@ export default function NeonDashboard({
       {/* Greeting */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 border-l-[3px] border-emerald-400 pl-3">
-          <p className="text-lg text-slate-200">{greeting}</p>
+          <p className="text-lg text-slate-200">
+            {nickname ? (
+              <>
+                {greeting} <span className="font-semibold text-white">{nickname}!</span>
+              </>
+            ) : (
+              greeting
+            )}
+          </p>
           <p className="truncate text-sm font-semibold text-white sm:text-base">{displayName}</p>
         </div>
         <Link

@@ -3,6 +3,7 @@ import { requireSignedInUserId } from "@/lib/auth-helpers";
 import Link from "next/link";
 import SignOutButton from "@/components/SignOutButton";
 import InviteFriendButton from "@/components/InviteFriendButton";
+import NicknameEditor from "@/components/NicknameEditor";
 
 export const metadata = {
   title: "Account — Vaulted Intl",
@@ -23,6 +24,12 @@ export default async function AccountPage() {
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{email}</p>
         )}
       </div>
+
+      <section className="surface p-5">
+        <NicknameEditor
+          initial={typeof user?.publicMetadata?.nickname === "string" ? user.publicMetadata.nickname : ""}
+        />
+      </section>
 
       <section className="surface space-y-3 p-5">
         <Link href="/collections" className="btn-secondary w-full">

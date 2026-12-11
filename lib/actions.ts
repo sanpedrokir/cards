@@ -1153,3 +1153,19 @@ export async function sellCard(
 export async function adminUndoImportFormAction(batchId: string): Promise<void> {
   await adminUndoImportAction(batchId);
 }
+
+// Account page: the nickname shown in the dashboard greeting ("Good Evening,
+// Ironboy!"). Kept in Clerk's public metadata; empty clears it.
+export async function setNicknameAction(nickname: string): Promise<{ nickname?: string; error?: string }> {
+  const userId = await requireSignedInUserId();
+  const clean = String(nickname ?? "")
+    .replace(/[\u0000-\u001f\u007f<>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (clean.length > 30) return { error: "Keep it to 30 characters or fewer." };
+  const clerk = await clerkClient();
+  await clerk.users.updateUserMetadata(userId, { publicMetadata: { nickname: clean || null } });
+  revalidatePath("/account");
+  revalidatePath("/");
+  return { nickname: clean };
+}
