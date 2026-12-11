@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSharedCollection } from "@/lib/store";
 
@@ -74,16 +73,6 @@ export default async function SharedCollectionPage({ params }: Props) {
           ))}
         </div>
       )}
-
-      <div className="surface mt-8 p-5 text-center">
-        <p className="text-sm text-slate-300">
-          Made with <span className="font-semibold text-white">Vaulted Intl</span>: track purchases,
-          sales and profit for your collectibles.
-        </p>
-        <Link href="/sign-up" className="btn-primary mt-3 inline-flex px-6">
-          Start free
-        </Link>
-      </div>
     </div>
   );
 }
