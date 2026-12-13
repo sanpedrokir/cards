@@ -45,9 +45,9 @@ export default function CollectionSwitcher({
               name={c.name}
               iconUrl={c.iconUrl}
               index={i}
-              className={`h-14 w-14 text-xl shadow-lg ring-2 ring-offset-2 ring-offset-[#050a1d] transition-all ${
+              className={`h-14 w-14 text-xl shadow-lg ring-2 ring-offset-2 ring-offset-[#04191a] transition-all ${
                 active
-                  ? "scale-105 shadow-emerald-400/20 ring-emerald-300"
+                  ? "scale-105 shadow-amber-400/20 ring-amber-400"
                   : "opacity-60 ring-transparent"
               }`}
             />

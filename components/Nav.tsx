@@ -103,7 +103,7 @@ export default function Nav() {
 
   if (!isSignedIn) {
     return (
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#050a1d]/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#04191a]/90 backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center justify-center px-6 py-3">
           <Link href="/" className="flex items-center gap-2 text-base font-bold text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -124,7 +124,7 @@ export default function Nav() {
       )}
 
       {/* Wide screens: a top bar. Phones use the floating bottom bar only. */}
-      <header className="sticky top-0 z-40 hidden border-b border-[#1c2a5c]/70 bg-[#050a1d]/90 backdrop-blur sm:block">
+      <header className="sticky top-0 z-40 hidden border-b border-[#1f4d4e]/70 bg-[#04191a]/90 backdrop-blur sm:block">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-3">
           <Link href="/" className="flex items-center gap-2 text-base font-bold text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -157,7 +157,7 @@ export default function Nav() {
       </header>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden">
-        <div className="mx-auto flex max-w-md items-center justify-between rounded-[1.75rem] border border-[#25336b]/80 bg-[#0a1230] px-1 shadow-[0_-4px_24px_rgba(0,0,0,0.45)]">
+        <div className="mx-auto flex max-w-md items-center justify-between rounded-[1.75rem] border border-[#2a5c5d]/80 bg-[#051516] px-1 shadow-[0_-4px_24px_rgba(0,0,0,0.45)]">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href);
             if (!item.icon) {
@@ -171,7 +171,7 @@ export default function Nav() {
                   aria-label="Add Product"
                   className="flex flex-1 justify-center py-2"
                 >
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-[0_0_24px_rgba(46,240,138,0.55)] transition-transform active:scale-95">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-[0_0_24px_rgba(79,224,193,0.55)] transition-transform active:scale-95">
                     <svg viewBox="0 0 24 24" fill="none" className="h-8 w-8">
                       <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" />
                     </svg>
@@ -193,7 +193,7 @@ export default function Nav() {
                 {item.label}
                 <span
                   className={`mt-0.5 h-[3px] w-7 rounded-full ${
-                    active ? "bg-amber-400 shadow-[0_0_8px_rgba(46,240,138,0.8)]" : "bg-transparent"
+                    active ? "bg-amber-400 shadow-[0_0_8px_rgba(79,224,193,0.8)]" : "bg-transparent"
                   }`}
                 />
               </Link>

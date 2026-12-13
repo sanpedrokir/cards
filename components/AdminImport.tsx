@@ -174,7 +174,7 @@ export default function AdminImport() {
               {parsed.rows.length > 0 && (
                 <div className="max-h-72 overflow-auto rounded-lg border border-white/10">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-[#0d1838] text-slate-300">
+                    <thead className="sticky top-0 bg-[#0a2728] text-slate-300">
                       <tr>
                         <th className="p-2">Product</th>
                         <th className="p-2">Cost</th>

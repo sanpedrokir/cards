@@ -7,32 +7,32 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #050a1d;
+  --background: #04191a;
   --foreground: #eef1f6;
   /* Reinforces the <meta name="color-scheme"> tag so form controls and
      scrollbars render dark too. */
   color-scheme: dark;
 }
 
-/* Brand accent ("Neon" design). The app's existing "amber" utilities
-   (buttons, active tabs, focus rings, links) are remapped to a neon green
-   ramp, and emerald (profit figures) is brightened to match, so the whole UI
-   follows the design from one place. */
+/* Brand accent ("Teal" design). The app's "amber" utilities
+   (buttons, active tabs, focus rings, links) are remapped to a teal ramp, and emerald
+   (profit figures, in-stock badges) is a matching mint, so the whole UI follows
+   the design from one place. */
 @theme {
-  --color-amber-50: #ecfff4;
-  --color-amber-100: #cffde3;
-  --color-amber-200: #9ffbc8;
-  --color-amber-300: #5ff7a6;
-  --color-amber-400: #2ef08a;
-  --color-amber-500: #18d873;
-  --color-amber-600: #10b660;
-  --color-amber-700: #0d8f4d;
-  --color-amber-800: #0d703f;
-  --color-amber-900: #0c5c35;
-  --color-amber-950: #03301a;
-  --color-emerald-300: #6ff7ae;
-  --color-emerald-400: #33ee8a;
-  --color-emerald-500: #1fd978;
+  --color-amber-50: #ecfdf9;
+  --color-amber-100: #cdfaf0;
+  --color-amber-200: #a3f4e2;
+  --color-amber-300: #7cecd5;
+  --color-amber-400: #4fe0c1;
+  --color-amber-500: #25bfa2;
+  --color-amber-600: #1ba58c;
+  --color-amber-700: #128271;
+  --color-amber-800: #12675b;
+  --color-amber-900: #12554c;
+  --color-amber-950: #01231e;
+  --color-emerald-300: #8aeed6;
+  --color-emerald-400: #4fe0c1;
+  --color-emerald-500: #2cc9a8;
 }
 
 @theme inline {
@@ -50,11 +50,21 @@ body {
   color: var(--foreground);
   font-family: var(--font-roboto), Roboto, Arial, Helvetica, sans-serif;
   background-color: var(--background);
-  /* Soft blue glow at the top fading into deep navy, as in the design. */
-  background-image:
-    radial-gradient(120% 60% at 50% -10%, rgba(37, 70, 160, 0.35), transparent 60%),
-    linear-gradient(180deg, #071029 0%, #050a1d 55%, #040817 100%);
   min-height: 100%;
+}
+
+/* Black fading into deep teal and back, with a soft glow top right. It sits on
+   its own fixed layer so the gradient always fills the screen however long the
+   page is (background-attachment: fixed is unreliable on iOS). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(90% 34% at 100% 0, rgba(64, 170, 160, 0.3), transparent 70%),
+    linear-gradient(180deg, #020606 0%, #04191a 22%, #073234 52%, #04191a 80%, #010404 100%);
 }
 
 @keyframes nav-progress {
@@ -69,10 +79,10 @@ body {
 @layer components {
   /* Card surfaces */
   .surface {
-    @apply rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/5 dark:border-[#22306a]/70 dark:bg-gradient-to-b dark:from-[#0d1838]/95 dark:to-[#0a1230]/95 dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)];
+    @apply rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/5 dark:border-[#1f4d4e]/70 dark:bg-gradient-to-b dark:from-[#0c3132] dark:to-[#051718] dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)];
   }
   .surface-raised {
-    @apply rounded-2xl bg-slate-100 dark:bg-[#111d42];
+    @apply rounded-2xl bg-slate-100 dark:bg-[#0f3233];
   }
   .surface-dashed {
     @apply rounded-2xl border border-dashed border-slate-300 bg-white/50 text-center text-sm text-slate-500 dark:border-white/15 dark:bg-white/[0.03] dark:text-slate-400;
@@ -80,7 +90,7 @@ body {
 
   /* Buttons */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-4 py-2 text-sm font-semibold text-amber-950 shadow-[0_0_18px_rgba(46,240,138,0.35)] transition-all hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-4 py-2 text-sm font-semibold text-amber-950 shadow-[0_0_18px_rgba(79,224,193,0.35)] transition-all hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary-sm {
     @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-3 py-1 text-[13px] font-semibold text-amber-950 transition-all hover:brightness-105;
@@ -107,7 +117,7 @@ body {
 
   /* Forms */
   .input-field {
-    @apply mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm transition-shadow focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/25 dark:border-[#25336b]/80 dark:bg-[#081028] dark:text-slate-100 dark:placeholder:text-slate-500;
+    @apply mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm transition-shadow focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/25 dark:border-[#2a5c5d]/80 dark:bg-[#041314] dark:text-slate-100 dark:placeholder:text-slate-500;
   }
   .label-field {
     @apply block text-sm font-medium text-slate-700 dark:text-slate-300;
@@ -115,7 +125,7 @@ body {
 
   /* Filter / tab pills */
   .pill {
-    @apply shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#111d42] dark:text-slate-300 dark:hover:bg-[#18275a];
+    @apply shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#0f3233] dark:text-slate-300 dark:hover:bg-[#164344];
   }
   .pill-active {
     @apply shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-amber-600 px-4 py-1.5 text-sm font-semibold text-amber-950 shadow-sm shadow-amber-500/30;

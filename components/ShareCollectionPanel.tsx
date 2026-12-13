@@ -80,7 +80,7 @@ export default function ShareCollectionPanel({
         readOnly
         value={url ?? ""}
         onFocus={(e) => e.currentTarget.select()}
-        className="w-full rounded-lg border border-[#25336b] bg-[#081028] px-3 py-2 text-sm text-slate-200"
+        className="w-full rounded-lg border border-[#2a5c5d] bg-[#041314] px-3 py-2 text-sm text-slate-200"
         aria-label="Share link"
       />
       <div className="flex flex-wrap items-center gap-2">

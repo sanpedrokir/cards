@@ -25,8 +25,8 @@ const RANGES: { value: Range; label: string }[] = [
 ];
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const GREEN = "#2ef08a";
-const SURFACE = "#0c1636";
+const GREEN = "#4fe0c1";
+const SURFACE = "#082021";
 
 // ISO date arithmetic in UTC so it never shifts with the device's time zone.
 function addDays(iso: string, n: number): string {
@@ -204,7 +204,7 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
               setRange(e.target.value as Range);
               setHover(null);
             }}
-            className="appearance-none rounded-full border border-[#25336b] bg-[#0d1838] py-1.5 pl-3 pr-8 text-sm font-medium text-white focus:outline-none [&>option]:bg-slate-800 [&>option]:text-white"
+            className="appearance-none rounded-full border border-[#2a5c5d] bg-[#0a2728] py-1.5 pl-3 pr-8 text-sm font-medium text-white focus:outline-none [&>option]:bg-slate-800 [&>option]:text-white"
           >
             {RANGES.map((r) => (
               <option key={r.value} value={r.value}>
@@ -267,7 +267,7 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
           {/* Recessive grid and y-axis labels */}
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={left} x2={W - right} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#3a4a85" : "#22306a"} strokeWidth={1} strokeDasharray={t === 0 ? undefined : "3 4"} />
+              <line x1={left} x2={W - right} y1={y(t)} y2={y(t)} stroke={t === 0 ? "#3d7475" : "#1f4d4e"} strokeWidth={1} strokeDasharray={t === 0 ? undefined : "3 4"} />
               <text x={left - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" fontSize={11} fill="#94a3b8">
                 {compact.format(t)}
               </text>
@@ -306,7 +306,7 @@ export default function SalesTrend({ cards, currency }: { cards: Card[]; currenc
 
         {h && hover !== null && (
           <div
-            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg border border-[#25336b] bg-[#081028]/95 px-2.5 py-1.5 text-center shadow-lg"
+            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg border border-[#2a5c5d] bg-[#041314]/95 px-2.5 py-1.5 text-center shadow-lg"
             style={{ left: `${Math.min(85, Math.max(15, (pts[hover].x / W) * 100))}%` }}
           >
             <p className={`text-sm font-bold tabular-nums ${metric === "pl" && h.value < 0 ? "text-rose-400" : "text-white"}`}>

@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Track purchases, sales and profit for your collectibles business.",
     start_url: "/",
     display: "standalone",
-    background_color: "#050a1d",
-    theme_color: "#050a1d",
+    background_color: "#020606",
+    theme_color: "#020606",
     icons: [
       {
         src: "/vaulted-logo.png",

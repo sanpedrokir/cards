@@ -97,7 +97,7 @@ function IconPicker({ collection, index }: { collection: CollectionSummary; inde
             index={index}
             className="h-14 w-14 text-xl"
           />
-          <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-[#12212b] text-slate-200">
+          <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-[#0a2728] text-slate-200">
             <CameraIcon />
           </span>
           <input

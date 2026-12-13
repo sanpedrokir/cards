@@ -82,7 +82,7 @@ export default function EditableAmount({
             if (e.key === "Enter") e.currentTarget.blur();
             if (e.key === "Escape") setEditing(false);
           }}
-          className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-right text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 disabled:opacity-60 dark:border-[#25336b] dark:bg-[#081028]"
+          className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-right text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 disabled:opacity-60 dark:border-[#2a5c5d] dark:bg-[#041314]"
         />
         {state?.error && (
           <p className={`w-full text-xs text-rose-600 dark:text-rose-400 ${align === "start" ? "text-left" : "text-right"}`}>
