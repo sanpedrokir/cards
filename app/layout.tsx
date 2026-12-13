@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#020606",
+  themeColor: "#050a1d",
   // The app is dark-only (see the `dark` class on <html>); declaring it
   // keeps native form controls and scrollbars dark and stops Android
   // Chrome's "force dark" heuristic from repainting the page itself.

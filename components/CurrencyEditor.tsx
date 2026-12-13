@@ -56,7 +56,7 @@ export default function CurrencyEditor({
         disabled={isSaving}
         className={`${
           compact
-            ? "rounded-full border border-[#2a5c5d] bg-[#0a2728] px-3 py-1.5 text-sm font-semibold"
+            ? "rounded-full border border-[#25336b] bg-[#0d1838] px-3 py-1.5 text-sm font-semibold"
             : "-ml-1 rounded-lg bg-transparent py-0 pl-1 pr-1 text-sm font-bold"
         } text-white focus:outline-none disabled:opacity-60 [&>option]:bg-slate-800 [&>option]:text-white`}
       >
@@ -75,7 +75,7 @@ export default function CurrencyEditor({
           <div
             role="alertdialog"
             aria-modal="true"
-            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl dark:bg-[#041314]"
+            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl dark:bg-[#081028]"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-base font-semibold text-slate-900 dark:text-white">

@@ -112,9 +112,9 @@ function NeonV() {
       <svg viewBox="0 0 200 40" preserveAspectRatio="none" className="absolute -left-6 bottom-1 h-8 w-[115%]" aria-hidden="true">
         <defs>
           <linearGradient id="vWave" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#4fe0c1" stopOpacity="0" />
-            <stop offset="0.45" stopColor="#4fe0c1" />
-            <stop offset="1" stopColor="#2a9df0" stopOpacity="0.7" />
+            <stop offset="0" stopColor="#2ef08a" stopOpacity="0" />
+            <stop offset="0.45" stopColor="#2ef08a" />
+            <stop offset="1" stopColor="#8b5cf6" stopOpacity="0.7" />
           </linearGradient>
         </defs>
         <path d="M0 32c40-2 70-22 104-17s56 16 96 1" stroke="url(#vWave)" strokeOpacity="0.25" strokeWidth="7" fill="none" />
@@ -172,7 +172,7 @@ export default function NeonDashboard({
     <div className="space-y-5">
       {/* Greeting */}
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 border-l-[3px] border-amber-400 pl-3">
+        <div className="min-w-0 border-l-[3px] border-emerald-400 pl-3">
           <p className="text-lg text-slate-200">
             {nickname ? (
               <>
@@ -187,7 +187,7 @@ export default function NeonDashboard({
         <Link
           href="/account"
           aria-label="Account"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#2a5c5d] bg-[#0a2728] text-slate-200 sm:hidden"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#25336b] bg-[#0d1838] text-slate-200 sm:hidden"
         >
           <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
             <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth={1.8} />
@@ -221,8 +221,8 @@ export default function NeonDashboard({
       {switcher}
 
       {/* Total P/L */}
-      <div className="rounded-3xl bg-gradient-to-r from-emerald-400/80 via-[#2a7f7a]/60 to-sky-400/70 p-[1.5px] shadow-[0_0_30px_rgba(79,224,193,0.18)]">
-        <div className="relative overflow-hidden rounded-[calc(1.5rem-1.5px)] bg-gradient-to-br from-[#0c3b3c] via-[#062223] to-[#020c0c] p-5 sm:p-6">
+      <div className="rounded-3xl bg-gradient-to-r from-emerald-400/80 via-sky-500/60 to-fuchsia-500/80 p-[1.5px] shadow-[0_0_30px_rgba(46,240,138,0.18)]">
+        <div className="relative overflow-hidden rounded-[calc(1.5rem-1.5px)] bg-gradient-to-br from-[#0b1a3a] via-[#0a1433] to-[#0d0f35] p-5 sm:p-6">
           <div className="pointer-events-none absolute right-0 top-0 h-full w-[38%] sm:w-[34%]">
             <NeonV />
           </div>
@@ -231,7 +231,7 @@ export default function NeonDashboard({
             <p
               className={`relative mt-1 text-[1.75rem] min-[400px]:text-[2.1rem] font-extrabold leading-tight tabular-nums tracking-tight sm:text-5xl ${
                 plPositive
-                  ? "text-emerald-400 [text-shadow:0_0_18px_rgba(79,224,193,0.45)]"
+                  ? "text-emerald-400 [text-shadow:0_0_18px_rgba(46,240,138,0.45)]"
                   : "text-rose-400 [text-shadow:0_0_18px_rgba(251,113,133,0.4)]"
               }`}
             >
@@ -291,7 +291,7 @@ export default function NeonDashboard({
             <span className="text-4xl font-bold tabular-nums text-white">{inStock.toLocaleString()}</span>
             <span className="text-xs text-slate-300">In Stock</span>
           </div>
-          <div className="min-w-0 flex-1 divide-y divide-[#1f4d4e] border-l border-[#1f4d4e] pl-3 sm:pl-4">
+          <div className="min-w-0 flex-1 divide-y divide-[#22306a] border-l border-[#22306a] pl-3 sm:pl-4">
             <Row label="Instock Cost" value={money(stockValue)} />
             <Row
               label="Sold"

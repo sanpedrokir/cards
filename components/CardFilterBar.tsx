@@ -127,7 +127,7 @@ export default function CardFilterBar({
             key={defaultSort}
             defaultValue={defaultSort}
             onChange={(e) => updateParams({ sort: e.target.value })}
-            className="rounded-full border border-[#2a5c5d] bg-[#0a2728] px-3 py-1.5 text-sm text-white"
+            className="rounded-full border border-[#25336b] bg-[#0d1838] px-3 py-1.5 text-sm text-white"
           >
             {SORTS.filter((s) => soldView || !s.soldOnly).map((s) => (
               <option key={s.value} value={s.value}>
@@ -147,7 +147,7 @@ export default function CardFilterBar({
               defaultValue={defaultFrom}
               max={defaultTo || undefined}
               onChange={(e) => updateParams({ from: e.target.value })}
-              className="rounded-lg border border-[#2a5c5d] bg-[#0a2728] px-2.5 py-1.5 text-white"
+              className="rounded-lg border border-[#25336b] bg-[#0d1838] px-2.5 py-1.5 text-white"
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -158,7 +158,7 @@ export default function CardFilterBar({
               defaultValue={defaultTo}
               min={defaultFrom || undefined}
               onChange={(e) => updateParams({ to: e.target.value })}
-              className="rounded-lg border border-[#2a5c5d] bg-[#0a2728] px-2.5 py-1.5 text-white"
+              className="rounded-lg border border-[#25336b] bg-[#0d1838] px-2.5 py-1.5 text-white"
             />
           </label>
           {(defaultFrom || defaultTo) && (

@@ -152,7 +152,7 @@ export default function SellPickerForm({
         <button
           type="button"
           onClick={() => setTrade(true)}
-          className="flex w-full items-center gap-3 rounded-2xl border-2 border-emerald-400/70 bg-emerald-400/10 p-4 text-left shadow-[0_0_18px_rgba(79,224,193,0.18)] transition hover:bg-emerald-400/20 active:scale-[0.99]"
+          className="flex w-full items-center gap-3 rounded-2xl border-2 border-emerald-400/70 bg-emerald-400/10 p-4 text-left shadow-[0_0_18px_rgba(46,240,138,0.18)] transition hover:bg-emerald-400/20 active:scale-[0.99]"
         >
           <span className="min-w-0 flex-1">
             <span className="block text-base font-bold text-slate-900 dark:text-white">Trade Product</span>
